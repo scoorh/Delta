@@ -1,3 +1,7 @@
+#ifndef HELPER_GLSL
+#define HELPER_GLSL
+
+
 #ifndef _EXTENSIONS_
 #extension GL_ARB_separate_shader_objects : enable
 #extension GL_EXT_nonuniform_qualifier : enable
@@ -6,67 +10,129 @@
 #endif
 
 
-const float min_roughness = 0.045;
-const uint invalid_material_idx = 0xffffu;
 const float inverse_255 = 1.0 / 255.0;
-const float pi = 3.14159265359;
+const float pi = 3.14159265358979323846;
 const float inverse_pi = 0.31830988618379067154;
+const uint compute_wave_size = 32;
 
 
-// ==================================================
-// frame uniform
-// ==================================================
+#ifdef DRAW_MESH_PIPELINE
+#define FRAME_UNIFORM_SET 0
+#define FRAME_UNIFORM_BINDING  0
+#define MATERIAL_SSBO_SET 0
+#define MATERIAL_SSBO_BINDING 1
+#define LIGHT_SSBO_SET 0
+#define LIGHT_SSBO_BINDING 2
+#define SAMPLED_IMAGE_ARRAY_SET 2
+#define SAMPLED_IMAGE_ARRAY_BINDING 0
+#define SAMPLER_ARRAY_SET 2
+#define SAMPLER_ARRAY_BINDING 1
+#endif
 
-#ifdef frame_data_descriptor
-#define frame_uniform(_set_, _binding_, _access_) \
-layout(std140, set = _set_, binding = _binding_) uniform _access_ frame_uniform_t { \
-    mat4 view; \
-    mat4 projection; \
-    mat4 view_projection; \
-    mat4 inverse_projection; \
-    vec4 packed0; \
-    vec4 global_light_direction_; \
-    vec4 camera_position_; \
-    vec4 packed1; \
-} _frame_uniform;
-
-#define view_matrix _frame_uniform.view
-#define projection_matrix _frame_uniform.projection
-#define inverse_projection_matrix _frame_uniform.inverse_projection
-#define view_projection_matrix _frame_uniform.view_projection
-#define viewport_size _frame_uniform.packed0.xy
-#define viewport_width _frame_uniform.packed0.x
-#define viewport_height _frame_uniform.packed0.y
-#define ndc_scale _frame_uniform.packed0.zw
-#define ndc_scale_width _frame_uniform.packed0.z
-#define ndc_scale_height _frame_uniform.packed0.w
-#define global_light_direction _frame_uniform.global_light_direction_
-#define camera_position _frame_uniform.camera_position_
-#define camera_near_z _frame_uniform.packed1.x
-#define camera_far_z _frame_uniform.packed1.y
-#define camera_depth_mul _frame_uniform.inverse_projection[2][3]
-#define camera_depth_add _frame_uniform.inverse_projection[3][3]
+#ifdef POST_PROCESS_PIPELINE
+#define FRAME_UNIFORM_SET 0
+#define FRAME_UNIFORM_BINDING 0
+#define MATERIAL_SSBO_SET 0
+#define MATERIAL_SSBO_BINDING 1
+#define LIGHT_SSBO_SET 0
+#define LIGHT_SSBO_BINDING 1
+#define SAMPLED_IMAGE_ARRAY_SET 1
+#define SAMPLED_IMAGE_ARRAY_BINDING 0
+#define SAMPLER_ARRAY_SET 1
+#define SAMPLER_ARRAY_BINDING 1
 #endif
 
 
-// ==================================================
-// image data
-// ==================================================
-
-#ifdef image_data_descriptor
-#define image_array(_set_, _binding_) \
-layout(set = _set_, binding = _binding_) uniform texture2D images[];
-
-#define uimage_array(_set_, _binding_) \
-layout(set = _set_, binding = _binding_) uniform utexture2D uimages[];
-
-#define sampler_array(_set_, _binding_) \
-layout(set = _set_, binding = _binding_) uniform sampler samplers[];
-
-#define texel_fetch_u(image_idx, pixel) texelFetch(uimages[image_idx], pixel, 0)
-#define texel_fetch(image_idx, pixel) texelFetch(images[image_idx], pixel, 0)
-
+#ifndef FRAME_UNIFORM_ACCESS
+#define FRAME_UNIFORM_ACCESS readonly
 #endif
+
+#ifndef MATERIAL_SSBO_ACCESS
+#define MATERIAL_SSBO_ACCESS readonly
+#endif
+
+#ifdef LIGHT_SSBO_WRITABLE
+#define LIGHT_SSBO_ACCESS
+#endif
+#ifndef LIGHT_SSBO_ACCESS
+#define LIGHT_SSBO_ACCESS readonly
+#endif
+
+
+vec2 encode_octahedral_normal(vec3 normal);
+vec3 decode_octahedral_normal(vec2 encoded);
+
+
+#ifdef DRAW_MESH_PIPELINE
+layout(location = 0) out vec4 out_color_attachment;
+layout(location = 1) out vec4 out_mraos_attachment;
+layout(location = 2) out uint out_material_attachment;
+layout(location = 3) out vec2 out_view_normal_attachment;
+layout(location = 4) out uint out_interaction_attachment;
+
+void set_color_attachment(vec4 c) { out_color_attachment = c; }
+void set_mraos_attachment(vec4 c) { out_mraos_attachment = c; }
+void set_material_attachment(uint c) { out_material_attachment = c; }
+void set_view_normal_attachment(vec3 c) { out_view_normal_attachment = encode_octahedral_normal(c); }
+void set_interaction_attachment(uint c) { out_interaction_attachment = c; }
+#endif
+
+
+vec2 encode_octahedral_normal(vec3 normal)
+{
+    normal /= abs(normal.x) + abs(normal.y) + abs(normal.z);
+    vec2 p = normal.xy;
+    vec2 folded = (1.0 - abs(p.yx)) * mix(vec2(-1.0), vec2(1.0), greaterThanEqual(p, vec2(0.0)));
+    return mix(p, folded, float(normal.z < 0.0));
+}
+
+
+vec3 decode_octahedral_normal(vec2 encoded)
+{
+    vec3 n = vec3(encoded, 1.0 - abs(encoded.x) - abs(encoded.y));
+    float t = max(-n.z, 0.0);
+    n.xy += mix(vec2(t), vec2(-t), greaterThanEqual(n.xy, vec2(0.0)));
+    return normalize(n);
+}
+
+
+float inverse_lerp(float v, float a, float b)
+{
+    return (v - a) / (b - a);
+}
+
+
+vec3 aces_tonemap(vec3 color)
+{
+    const float a = 2.51;
+    const float b = 0.03;
+    const float c = 2.43;
+    const float d = 0.59;
+    const float e = 0.14;
+
+    return clamp(
+        (color * (a * color + b)) /
+        (color * (c * color + d) + e),
+        0.0,
+        1.0
+    );
+}
+
+
+ivec2 clamp_pixel(ivec2 p, ivec2 s)
+{
+    return clamp(p, ivec2(0), s - ivec2(1));
+}
+
+
+bool is_background(float depth)
+{
+    return depth == 0.0;
+}
+
+
+
+
 
 
 // ==================================================
@@ -121,48 +187,6 @@ layout(set = _set_, binding = _binding_) buffer _access_ mesh_vertex_ssbo_array_
 #endif
 
 
-// ==================================================
-// material data
-// ==================================================
-
-#ifdef mesh_data_descriptor
-#define material_ssbo(_set_, _binding_, _access_) \
-struct material_t { \
-    uvec2 color; \
-    uvec2 shadow_tint; \
-    float shadow_threshold; \
-    float shadow_softness; \
-    uvec2 outline_color; \
-    vec2 outline_depth_threshold_sq; \
-    uint packed1; \
-    uint _pad1; \
-}; \
-layout(set = _set_, binding = _binding_) buffer _access_ material_ssbo_t { \
-    material_t array[]; \
-} _material_ssbo;
-
-
-#define shadow_threshold(material_idx) _material_ssbo.array[material_idx].shadow_threshold
-#define shadow_softness(material_idx) _material_ssbo.array[material_idx].shadow_softness
-#define outline_depth_threshold_sq(material_idx) _material_ssbo.array[material_idx].outline_depth_threshold_sq
-#define outline_priority(material_idx) (_material_ssbo.array[material_idx].packed1 & 0x0000ffffu)
-#define outline_group(material_idx) ((_material_ssbo.array[material_idx].packed1 & 0xffff0000u) >> 16)
-
-#define color_vec4(material_idx) \
-    vec4(unpackHalf2x16(_material_ssbo.array[material_idx].color.x), \
-         unpackHalf2x16(_material_ssbo.array[material_idx].color.y))
-
-#define shadow_tint_vec4(material_idx) \
-    vec4(unpackHalf2x16(_material_ssbo.array[material_idx].shadow_tint.x), \
-         unpackHalf2x16(_material_ssbo.array[material_idx].shadow_tint.y))
-
-#define outline_color_vec4(material_idx) \
-    vec4(unpackHalf2x16(_material_ssbo.array[material_idx].outline_color.x), \
-         unpackHalf2x16(_material_ssbo.array[material_idx].outline_color.y))
-
-
-
-#endif
 
 
 // ==================================================
@@ -251,4 +275,9 @@ layout(set = _set_, binding = _binding_) buffer _access_ mesh_indirect_draw_cmd_
 #define draw_first_index(idx) _mesh_indirect_draw_cmd_ssbo.array[idx].first_index
 #define draw_vertex_offset(idx) _mesh_indirect_draw_cmd_ssbo.array[idx].vertex_offset
 #define draw_first_instance(idx) _mesh_indirect_draw_cmd_ssbo.array[idx].first_instance
+#endif
+
+
+
+
 #endif

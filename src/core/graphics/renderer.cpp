@@ -343,7 +343,6 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     const auto frame_data_uniform_src_offset = resource::gpu_transfer_work::memory_offset(gpu_transfer_work);
 
 
-    frame_data_uniform->global_light_direction = global_light_direction;
     frame_data_uniform->camera_position = camera_position;
     frame_data_uniform->viewport_size.width = (f32) renderer::window_width;
     frame_data_uniform->viewport_size.height = (f32) renderer::window_height;

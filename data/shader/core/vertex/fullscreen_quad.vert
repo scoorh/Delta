@@ -1,8 +1,5 @@
 #version 450
 
-#define frame_data_descriptor
-#include "types.glsl"
-
 
 out gl_PerVertex
 {

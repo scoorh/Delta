@@ -79,6 +79,7 @@ namespace renderer
             u32 mesh_instance_indices;
             u32 mesh_instances;
             u32 materials;
+            u32 lights;
             u32 ui_instances;
         } data_offset;
 

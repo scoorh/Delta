@@ -23,7 +23,7 @@ namespace resource::descriptor_set_layout
 
 static void create_frame_data()
 {
-    constexpr u32 binding_count = 1;
+    constexpr u32 binding_count = 3;
     VkDescriptorSetLayoutBinding bindings[binding_count] = {};
     VkDescriptorSetLayoutBinding *binding;
     VkDescriptorSetLayoutCreateInfo layout_create_info = {};
@@ -33,6 +33,18 @@ static void create_frame_data()
     binding->descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
     binding->descriptorCount = 1;
     binding->stageFlags = VK_SHADER_STAGE_ALL;
+
+    binding = &bindings[resource::descriptor_set_layout::frame_data::materials_ssbo_binding_idx];
+    binding->binding = resource::descriptor_set_layout::frame_data::materials_ssbo_binding_idx;
+    binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    binding->descriptorCount = 1;
+    binding->stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+
+    binding = &bindings[resource::descriptor_set_layout::frame_data::lights_ssbo_binding_idx];
+    binding->binding = resource::descriptor_set_layout::frame_data::lights_ssbo_binding_idx;
+    binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    binding->descriptorCount = 1;
+    binding->stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
 
     layout_create_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
     layout_create_info.bindingCount = binding_count;
@@ -53,26 +65,26 @@ static void create_mesh_cull_data()
     VkDescriptorSetLayoutBinding *binding;
     VkDescriptorSetLayoutCreateInfo layout_create_info = {};
 
-    binding = &bindings[resource::descriptor_set_layout::mesh_cull_data::instance_indices_binding_idx];
-    binding->binding = resource::descriptor_set_layout::mesh_cull_data::instance_indices_binding_idx;
+    binding = &bindings[resource::descriptor_set_layout::mesh_cull_data::instance_indices_ssbo_binding_idx];
+    binding->binding = resource::descriptor_set_layout::mesh_cull_data::instance_indices_ssbo_binding_idx;
     binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     binding->descriptorCount = 1;
     binding->stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
 
-    binding = &bindings[resource::descriptor_set_layout::mesh_cull_data::indirect_draw_cmd_data_binding_idx];
-    binding->binding = resource::descriptor_set_layout::mesh_cull_data::indirect_draw_cmd_data_binding_idx;
+    binding = &bindings[resource::descriptor_set_layout::mesh_cull_data::indirect_draw_cmd_data_ssbo_binding_idx];
+    binding->binding = resource::descriptor_set_layout::mesh_cull_data::indirect_draw_cmd_data_ssbo_binding_idx;
     binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     binding->descriptorCount = 1;
     binding->stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
 
-    binding = &bindings[resource::descriptor_set_layout::mesh_cull_data::indirect_draw_cmd_binding_idx];
-    binding->binding = resource::descriptor_set_layout::mesh_cull_data::indirect_draw_cmd_binding_idx;
+    binding = &bindings[resource::descriptor_set_layout::mesh_cull_data::indirect_draw_cmd_ssbo_binding_idx];
+    binding->binding = resource::descriptor_set_layout::mesh_cull_data::indirect_draw_cmd_ssbo_binding_idx;
     binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     binding->descriptorCount = 1;
     binding->stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
 
-    binding = &bindings[resource::descriptor_set_layout::mesh_cull_data::instances_binding_idx];
-    binding->binding = resource::descriptor_set_layout::mesh_cull_data::instances_binding_idx;
+    binding = &bindings[resource::descriptor_set_layout::mesh_cull_data::instances_ssbo_binding_idx];
+    binding->binding = resource::descriptor_set_layout::mesh_cull_data::instances_ssbo_binding_idx;
     binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     binding->descriptorCount = 1;
     binding->stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
@@ -141,8 +153,8 @@ static void create_ui_data()
     VkDescriptorSetLayoutBinding *binding;
     VkDescriptorSetLayoutCreateInfo layout_create_info = {};
 
-    binding = &bindings[resource::descriptor_set_layout::ui_data::instances_binding_idx];
-    binding->binding = resource::descriptor_set_layout::ui_data::instances_binding_idx;
+    binding = &bindings[resource::descriptor_set_layout::ui_data::instances_ssbo_binding_idx];
+    binding->binding = resource::descriptor_set_layout::ui_data::instances_ssbo_binding_idx;
     binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     binding->descriptorCount = 1;
     binding->stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
@@ -162,7 +174,7 @@ static void create_ui_data()
 
 static void create_mesh_data()
 {
-    constexpr u32 binding_count = 4;
+    constexpr u32 binding_count = 3;
     VkDescriptorSetLayoutBinding bindings[binding_count] = {};
     VkDescriptorBindingFlags bindingFlags[binding_count] = {};
     VkDescriptorSetLayoutBinding *binding;
@@ -178,20 +190,14 @@ static void create_mesh_data()
     binding->stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
     *flags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT;
 
-    binding = &bindings[resource::descriptor_set_layout::mesh_data::instances_binding_idx];
-    binding->binding = resource::descriptor_set_layout::mesh_data::instances_binding_idx;
+    binding = &bindings[resource::descriptor_set_layout::mesh_data::instances_ssbo_binding_idx];
+    binding->binding = resource::descriptor_set_layout::mesh_data::instances_ssbo_binding_idx;
     binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     binding->descriptorCount = 1;
     binding->stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
 
-    binding = &bindings[resource::descriptor_set_layout::mesh_data::materials_binding_idx];
-    binding->binding = resource::descriptor_set_layout::mesh_data::materials_binding_idx;
-    binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-    binding->descriptorCount = 1;
-    binding->stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
-
-    binding = &bindings[resource::descriptor_set_layout::mesh_data::instance_indices_binding_idx];
-    binding->binding = resource::descriptor_set_layout::mesh_data::instance_indices_binding_idx;
+    binding = &bindings[resource::descriptor_set_layout::mesh_data::instance_indices_ssbo_binding_idx];
+    binding->binding = resource::descriptor_set_layout::mesh_data::instance_indices_ssbo_binding_idx;
     binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     binding->descriptorCount = 1;
     binding->stageFlags = VK_SHADER_STAGE_VERTEX_BIT;

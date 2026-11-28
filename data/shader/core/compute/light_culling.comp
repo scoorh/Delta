@@ -1,0 +1,14 @@
+#version 450
+#define POST_PROCESS_PIPELINE
+#include "../type/common.glsl"
+#include "../type/frame_uniform.glsl"
+#include "../type/light_culling.glsl"
+
+
+layout(local_size_x = tile_size, local_size_y = tile_size, local_size_z = 1) in;
+
+
+void main()
+{
+
+}

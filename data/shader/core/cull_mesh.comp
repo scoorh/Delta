@@ -2,10 +2,15 @@
 
 #define frame_data_descriptor
 #define cull_mesh_data_descriptor
-#include "types.glsl"
+#include "type/common.glsl"
 
 
-frame_uniform(0, 0, readonly)
+#define FRAME_UNIFORM_SET 0
+#define FRAME_UNIFORM_BINDING 0
+#define FRAME_UNIFORM_ACCESS readonly
+#include "type/frame_uniform.glsl"
+
+
 mesh_instance_index_ssbo(1, 0, writeonly)
 mesh_indirect_draw_cmd_data_ssbo(1, 1, readonly)
 mesh_indirect_draw_cmd_ssbo(1, 2, )

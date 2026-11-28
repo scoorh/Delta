@@ -27,6 +27,7 @@ namespace settings
         memory::frame_mesh_instance_index_buffer_size = 2 << 20;
         memory::frame_mesh_instance_buffer_size = 2 << 20;
         memory::frame_material_buffer_size = 2 << 20;
+        memory::frame_light_buffer_size = 2 << 20;
         memory::frame_ui_instance_buffer_size = 2 << 20;
 
         application::version.major = 1;

@@ -41,7 +41,6 @@ namespace resource
                 };
             };
 
-            math::vector4_t global_light_direction;
             math::vector4_t camera_position;
 
             union
@@ -83,6 +82,31 @@ namespace resource
         };
 
         static_assert(sizeof(material_t) % 16 == 0);
+
+
+        // ==================================================
+        // light instance
+        // ==================================================
+        struct light_instance_t
+        {
+            math::vector3_t position_vs;
+            f32 radius_sq;
+            math::vector3_t direction_vs;
+            f32 inverse_radius_sq;
+            math::vector3_t color;
+            f32 intensity;
+            f32 angle_scale;
+            f32 angle_offset;
+            u32 type;
+            u32 shadow_idx;
+            math::vector3_t position_ws;
+            f32 _pad0;
+            math::vector3_t direction_ws;
+            f32 _pad1;
+        };
+
+        static_assert(sizeof(light_instance_t) % 16 == 0);
+
 
 
         // ==================================================
@@ -260,11 +284,13 @@ namespace resource
             constexpr u32 idx = 0;
 
             constexpr u32 uniform_binding_idx = 0;
+            constexpr u32 materials_ssbo_binding_idx = 1;
+            constexpr u32 lights_ssbo_binding_idx = 2;
 
             constexpr u32 uniform_buffer_count = 1;
             constexpr u32 sampler_count = 0;
             constexpr u32 sampled_image_count = 0;
-            constexpr u32 storage_buffer_count = 0;
+            constexpr u32 storage_buffer_count = 2;
         }
 
 
@@ -275,10 +301,10 @@ namespace resource
         {
             constexpr u32 idx = 1;
 
-            constexpr u32 instance_indices_binding_idx = 0;
-            constexpr u32 indirect_draw_cmd_data_binding_idx = 1;
-            constexpr u32 indirect_draw_cmd_binding_idx = 2;
-            constexpr u32 instances_binding_idx = 3;
+            constexpr u32 instance_indices_ssbo_binding_idx = 0;
+            constexpr u32 indirect_draw_cmd_data_ssbo_binding_idx = 1;
+            constexpr u32 indirect_draw_cmd_ssbo_binding_idx = 2;
+            constexpr u32 instances_ssbo_binding_idx = 3;
 
             constexpr u32 uniform_buffer_count = 0;
             constexpr u32 sampler_count = 0;
@@ -295,16 +321,15 @@ namespace resource
             constexpr u32 idx = 2;
 
             constexpr u32 vertex_ssbo_array_binding_idx = 0;
-            constexpr u32 instance_indices_binding_idx = 1;
-            constexpr u32 instances_binding_idx = 2;
-            constexpr u32 materials_binding_idx = 3;
+            constexpr u32 instance_indices_ssbo_binding_idx = 1;
+            constexpr u32 instances_ssbo_binding_idx = 2;
 
             constexpr u32 vertex_ssbo_array_binding_size = 1024;
 
             constexpr u32 uniform_buffer_count = 0;
             constexpr u32 sampler_count = 0;
             constexpr u32 sampled_image_count = 0;
-            constexpr u32 storage_buffer_count = 3 + vertex_ssbo_array_binding_size;
+            constexpr u32 storage_buffer_count = 2 + vertex_ssbo_array_binding_size;
         }
 
 
@@ -333,7 +358,7 @@ namespace resource
         // ==================================================
         namespace ui_data
         {
-            constexpr u32 instances_binding_idx = 0;
+            constexpr u32 instances_ssbo_binding_idx = 0;
 
             constexpr u32 uniform_buffer_count = 0;
             constexpr u32 sampler_count = 0;
@@ -423,11 +448,10 @@ namespace resource
         {
             constexpr u32 idx = 3;
 
-            constexpr u32 descriptor_count = 3;
+            constexpr u32 descriptor_count = 2;
 
             constexpr u32 frame_data_descriptor_idx = 0;
-            constexpr u32 mesh_data_descriptor_idx = 1;
-            constexpr u32 image_data_descriptor_idx = 2;
+            constexpr u32 image_data_descriptor_idx = 1;
 
             struct push_constant_t
             {

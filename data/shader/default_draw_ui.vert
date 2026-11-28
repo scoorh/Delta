@@ -2,9 +2,15 @@
 
 #define frame_data_descriptor
 #define ui_data_descriptor
-#include "core/types.glsl"
+#include "core/type/common.glsl"
 
-frame_uniform(0, 0, readonly)
+
+#define FRAME_UNIFORM_SET 0
+#define FRAME_UNIFORM_BINDING 0
+#define FRAME_UNIFORM_ACCESS readonly
+#include "core/type/frame_uniform.glsl"
+
+
 ui_instance_ssbo(1, 0, readonly)
 
 layout(location = 0) out uint out_material_idx;
@@ -20,7 +26,7 @@ void main()
     vec2 ndc =
             (position + size *
             (vec2(gl_VertexIndex & 1, (gl_VertexIndex >> 1) & 1) - 0.5))
-            * ndc_scale;
+            * ndc_scale();
 
     out_interaction_id = interaction_id;
 

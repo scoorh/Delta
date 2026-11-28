@@ -1,17 +1,15 @@
 #version 450
-
 #define frame_data_descriptor
 #define image_data_descriptor
 #define mesh_data_descriptor
-#include "types.glsl"
 
-frame_uniform(0, 0, readonly)
-material_ssbo(1, 3, readonly)
-image_array(2, 0)
-uimage_array(2, 0)
-sampler_array(2, 1)
 
-#include "functions.glsl"
+#define POST_PROCESS_PIPELINE
+#include "type/common.glsl"
+#include "type/frame_uniform.glsl"
+#include "type/material.glsl"
+#include "type/light.glsl"
+#include "type/image.glsl"
 
 
 layout(push_constant) uniform PushConstant
@@ -52,9 +50,10 @@ void main()
         return;
     }
 
-    uint material_idx = texel_fetch_u(material_attachment_image_idx, pixel).r;
+    uint material_idx = utexel_fetch(material_attachment_image_idx, pixel).r;
 
 
+/*
     surface_t surface;
     surface.position = reconstruct_view_position(gl_FragCoord.xy, depth);
     surface.view_direction = normalize(-surface.position);
@@ -65,13 +64,13 @@ void main()
     surface.roughness = clamp(mraos.g, 0.045, 1.0);
     surface.ao = mraos.b;
     surface.specular = mraos.a;
-    surface.alpha = surface.roughness * surface.roughness;
-    surface.alpha2 = surface.alpha * surface.alpha;
-    surface.specular_mul = 0.5 * inverse_pi * surface.alpha2;
+    surface.roughness2 = surface.roughness * surface.roughness;
+    surface.roughness4 = surface.roughness2 * surface.roughness2;
+    surface.specular_mul = 0.5 * inverse_pi * surface.roughness4;
     surface.F0 = mix(vec3(0.08 * surface.specular), surface.albedo, surface.metallic);
     surface.diffuse_color = surface.albedo * (1.0 - surface.metallic) * inverse_pi;
     surface.NoV = clamp(dot(surface.normal, surface.view_direction), 0.0, 1.0);
-    surface.visibility_mad = vec2(2.0 * surface.NoV * (1.0 - surface.alpha) + surface.alpha, surface.NoV * surface.alpha);
+    surface.visibility_mad = vec2(2.0 * surface.NoV * (1.0 - surface.roughness2) + surface.roughness2, surface.NoV * surface.roughness2);
 
 
     vec3 L = normalize(mat3(view_matrix) * -global_light_direction.xyz);
@@ -83,6 +82,12 @@ void main()
     vec3 ambient = surface.albedo * (1.0 - surface.metallic) * surface.ao * 0.03;
 
     out_color_attachment = vec4(direct + ambient, 1.0);
+    */
+
+    out_color_attachment = vec4(texel_fetch(color_attachment_image_idx, pixel).rgb, 1.0);
+
+
+
     /*
     if (material_idx != invalid_material_idx)
     {

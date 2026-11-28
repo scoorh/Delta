@@ -276,14 +276,13 @@ static void create_descriptor_sets(renderer::frame_t* frame)
     frame->descriptor_set.cull_mesh_array[resource::pipeline_layout::cull_mesh::mesh_cull_data_descriptor_idx] = frame->descriptor_set.mesh_cull_data;
 
     frame->descriptor_set.post_process_array[resource::pipeline_layout::post_process::frame_data_descriptor_idx] = frame->descriptor_set.frame_data;
-    frame->descriptor_set.post_process_array[resource::pipeline_layout::post_process::mesh_data_descriptor_idx] = frame->descriptor_set.mesh_data;
     frame->descriptor_set.post_process_array[resource::pipeline_layout::post_process::image_data_descriptor_idx] = frame->descriptor_set.image_data;
 }
 
 
 static void create_data_buffer(renderer::frame_t* frame, const u8 frame_idx)
 {
-    constexpr u32 total_offset_count = 7;
+    constexpr u32 total_offset_count = 8;
     struct _offsets_t
     {
         u32 *dst_offset;
@@ -318,6 +317,8 @@ static void create_data_buffer(renderer::frame_t* frame, const u8 frame_idx)
     offsets[5].memory_size = settings::memory::frame_material_buffer_size;
     offsets[6].dst_offset = &frame->data_offset.ui_instances;
     offsets[6].memory_size = settings::memory::frame_ui_instance_buffer_size;
+    offsets[7].dst_offset = &frame->data_offset.lights;
+    offsets[7].memory_size = settings::memory::frame_light_buffer_size;
 
     for (u32 i = uniform_alignment_count; i < total_offset_count; ++i)
     {
@@ -347,7 +348,7 @@ static void create_data_buffer(renderer::frame_t* frame, const u8 frame_idx)
 
 static void update_descriptor_sets(renderer::frame_t* frame)
 {
-    constexpr uint32_t write_count = 9;
+    constexpr uint32_t write_count = 10;
     VkDescriptorBufferInfo descriptor_buffer_info[write_count] = {};
     VkWriteDescriptorSet descriptor_write[write_count] = {};
 
@@ -358,72 +359,89 @@ static void update_descriptor_sets(renderer::frame_t* frame)
         descriptor_write[i].pBufferInfo = &descriptor_buffer_info[i];;
     }
 
+    u32 d = 0;
+    descriptor_buffer_info[d].offset = frame->data_offset.frame_uniform;
+    descriptor_buffer_info[d].range = sizeof(resource::shader::frame_uniform_t);
+    descriptor_write[d].dstSet = frame->descriptor_set.frame_data;
+    descriptor_write[d].dstBinding = resource::descriptor_set_layout::frame_data::uniform_binding_idx;
+    descriptor_write[d].descriptorCount = 1;
+    descriptor_write[d].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    ++d;
 
-    descriptor_buffer_info[0].offset = frame->data_offset.frame_uniform;
-    descriptor_buffer_info[0].range = sizeof(resource::shader::frame_uniform_t);
-    descriptor_write[0].dstSet = frame->descriptor_set.frame_data;
-    descriptor_write[0].dstBinding = resource::descriptor_set_layout::frame_data::uniform_binding_idx;
-    descriptor_write[0].descriptorCount = 1;
-    descriptor_write[0].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    descriptor_buffer_info[d].offset = frame->data_offset.materials;
+    descriptor_buffer_info[d].range = settings::memory::frame_material_buffer_size;
+    descriptor_write[d].dstSet = frame->descriptor_set.frame_data;
+    descriptor_write[d].dstBinding = resource::descriptor_set_layout::frame_data::materials_ssbo_binding_idx;
+    descriptor_write[d].descriptorCount = 1;
+    descriptor_write[d].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    ++d;
 
-
-    descriptor_buffer_info[1].offset = frame->data_offset.mesh_indirect_draw_cmds_data;
-    descriptor_buffer_info[1].range = settings::memory::frame_mesh_indirect_draw_cmd_data_buffer_size;
-    descriptor_write[1].dstSet = frame->descriptor_set.mesh_cull_data;
-    descriptor_write[1].dstBinding = resource::descriptor_set_layout::mesh_cull_data::indirect_draw_cmd_data_binding_idx;
-    descriptor_write[1].descriptorCount = 1;
-    descriptor_write[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-
-    descriptor_buffer_info[2].offset = frame->data_offset.mesh_indirect_draw_cmds;
-    descriptor_buffer_info[2].range = settings::memory::frame_mesh_indirect_draw_cmd_buffer_size;
-    descriptor_write[2].dstSet = frame->descriptor_set.mesh_cull_data;
-    descriptor_write[2].dstBinding = resource::descriptor_set_layout::mesh_cull_data::indirect_draw_cmd_binding_idx;
-    descriptor_write[2].descriptorCount = 1;
-    descriptor_write[2].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-
-    descriptor_buffer_info[3].offset = frame->data_offset.mesh_instance_indices;
-    descriptor_buffer_info[3].range = settings::memory::frame_mesh_instance_index_buffer_size;
-    descriptor_write[3].dstSet = frame->descriptor_set.mesh_cull_data;
-    descriptor_write[3].dstBinding = resource::descriptor_set_layout::mesh_cull_data::instance_indices_binding_idx;
-    descriptor_write[3].descriptorCount = 1;
-    descriptor_write[3].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-
-    descriptor_buffer_info[4].offset = frame->data_offset.mesh_instances;
-    descriptor_buffer_info[4].range = settings::memory::frame_mesh_instance_buffer_size;
-    descriptor_write[4].dstSet = frame->descriptor_set.mesh_cull_data;
-    descriptor_write[4].dstBinding = resource::descriptor_set_layout::mesh_cull_data::instances_binding_idx;
-    descriptor_write[4].descriptorCount = 1;
-    descriptor_write[4].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    descriptor_buffer_info[d].offset = frame->data_offset.lights;
+    descriptor_buffer_info[d].range = settings::memory::frame_light_buffer_size;
+    descriptor_write[d].dstSet = frame->descriptor_set.frame_data;
+    descriptor_write[d].dstBinding = resource::descriptor_set_layout::frame_data::lights_ssbo_binding_idx;
+    descriptor_write[d].descriptorCount = 1;
+    descriptor_write[d].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    ++d;
 
 
-    descriptor_buffer_info[5].offset = frame->data_offset.mesh_instance_indices;
-    descriptor_buffer_info[5].range = settings::memory::frame_mesh_instance_index_buffer_size;
-    descriptor_write[5].dstSet = frame->descriptor_set.mesh_data;
-    descriptor_write[5].dstBinding = resource::descriptor_set_layout::mesh_data::instance_indices_binding_idx;
-    descriptor_write[5].descriptorCount = 1;
-    descriptor_write[5].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    descriptor_buffer_info[d].offset = frame->data_offset.mesh_indirect_draw_cmds_data;
+    descriptor_buffer_info[d].range = settings::memory::frame_mesh_indirect_draw_cmd_data_buffer_size;
+    descriptor_write[d].dstSet = frame->descriptor_set.mesh_cull_data;
+    descriptor_write[d].dstBinding = resource::descriptor_set_layout::mesh_cull_data::indirect_draw_cmd_data_ssbo_binding_idx;
+    descriptor_write[d].descriptorCount = 1;
+    descriptor_write[d].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    ++d;
 
-    descriptor_buffer_info[6].offset = frame->data_offset.mesh_instances;
-    descriptor_buffer_info[6].range = settings::memory::frame_mesh_instance_buffer_size;
-    descriptor_write[6].dstSet = frame->descriptor_set.mesh_data;
-    descriptor_write[6].dstBinding = resource::descriptor_set_layout::mesh_data::instances_binding_idx;
-    descriptor_write[6].descriptorCount = 1;
-    descriptor_write[6].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    descriptor_buffer_info[d].offset = frame->data_offset.mesh_indirect_draw_cmds;
+    descriptor_buffer_info[d].range = settings::memory::frame_mesh_indirect_draw_cmd_buffer_size;
+    descriptor_write[d].dstSet = frame->descriptor_set.mesh_cull_data;
+    descriptor_write[d].dstBinding = resource::descriptor_set_layout::mesh_cull_data::indirect_draw_cmd_ssbo_binding_idx;
+    descriptor_write[d].descriptorCount = 1;
+    descriptor_write[d].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    ++d;
 
-    descriptor_buffer_info[7].offset = frame->data_offset.materials;
-    descriptor_buffer_info[7].range = settings::memory::frame_material_buffer_size;
-    descriptor_write[7].dstSet = frame->descriptor_set.mesh_data;
-    descriptor_write[7].dstBinding = resource::descriptor_set_layout::mesh_data::materials_binding_idx;
-    descriptor_write[7].descriptorCount = 1;
-    descriptor_write[7].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    descriptor_buffer_info[d].offset = frame->data_offset.mesh_instance_indices;
+    descriptor_buffer_info[d].range = settings::memory::frame_mesh_instance_index_buffer_size;
+    descriptor_write[d].dstSet = frame->descriptor_set.mesh_cull_data;
+    descriptor_write[d].dstBinding = resource::descriptor_set_layout::mesh_cull_data::instance_indices_ssbo_binding_idx;
+    descriptor_write[d].descriptorCount = 1;
+    descriptor_write[d].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    ++d;
+
+    descriptor_buffer_info[d].offset = frame->data_offset.mesh_instances;
+    descriptor_buffer_info[d].range = settings::memory::frame_mesh_instance_buffer_size;
+    descriptor_write[d].dstSet = frame->descriptor_set.mesh_cull_data;
+    descriptor_write[d].dstBinding = resource::descriptor_set_layout::mesh_cull_data::instances_ssbo_binding_idx;
+    descriptor_write[d].descriptorCount = 1;
+    descriptor_write[d].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    ++d;
 
 
-    descriptor_buffer_info[8].offset = frame->data_offset.ui_instances;
-    descriptor_buffer_info[8].range = settings::memory::frame_ui_instance_buffer_size;
-    descriptor_write[8].dstSet = frame->descriptor_set.ui_data;
-    descriptor_write[8].dstBinding = resource::descriptor_set_layout::ui_data::instances_binding_idx;
-    descriptor_write[8].descriptorCount = 1;
-    descriptor_write[8].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    descriptor_buffer_info[d].offset = frame->data_offset.mesh_instance_indices;
+    descriptor_buffer_info[d].range = settings::memory::frame_mesh_instance_index_buffer_size;
+    descriptor_write[d].dstSet = frame->descriptor_set.mesh_data;
+    descriptor_write[d].dstBinding = resource::descriptor_set_layout::mesh_data::instance_indices_ssbo_binding_idx;
+    descriptor_write[d].descriptorCount = 1;
+    descriptor_write[d].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    ++d;
+
+    descriptor_buffer_info[d].offset = frame->data_offset.mesh_instances;
+    descriptor_buffer_info[d].range = settings::memory::frame_mesh_instance_buffer_size;
+    descriptor_write[d].dstSet = frame->descriptor_set.mesh_data;
+    descriptor_write[d].dstBinding = resource::descriptor_set_layout::mesh_data::instances_ssbo_binding_idx;
+    descriptor_write[d].descriptorCount = 1;
+    descriptor_write[d].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    ++d;
+
+
+    descriptor_buffer_info[d].offset = frame->data_offset.ui_instances;
+    descriptor_buffer_info[d].range = settings::memory::frame_ui_instance_buffer_size;
+    descriptor_write[d].dstSet = frame->descriptor_set.ui_data;
+    descriptor_write[d].dstBinding = resource::descriptor_set_layout::ui_data::instances_ssbo_binding_idx;
+    descriptor_write[d].descriptorCount = 1;
+    descriptor_write[d].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    ++d;
 
 
     vulkan::vkUpdateDescriptorSets(renderer::device, write_count, descriptor_write, 0, nullptr);
