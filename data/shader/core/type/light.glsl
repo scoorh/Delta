@@ -10,6 +10,27 @@ const uint point_light = 2;
 const uint spot_light = 3;
 
 
+struct light_preparation_t
+{
+    vec3 position_ws;
+    float _pad0;
+    vec3 direction_ws;
+    float _pad1;
+};
+
+
+#ifdef LIGHT_PREPARATION_SSBO_SET
+layout(std430, set = LIGHT_PREPARATION_SSBO_SET, binding = LIGHT_PREPARATION_SSBO_BINDING)
+buffer LIGHT_PREPARATION_SSBO_ACCESS light_preparationaration_ssbo_t
+{
+    light_preparation_t light_preparation_data[];
+};
+
+vec3 light_position_ws(uint idx) { return light_preparation_data[idx].position_ws; }
+vec3 light_direction_ws(uint idx) { return light_preparation_data[idx].direction_ws; }
+#endif
+
+
 struct light_t
 {
     vec3 position_vs;
@@ -22,10 +43,6 @@ struct light_t
     float angle_offset;
     uint type;
     uint shadow_idx;
-    vec3 position_ws;
-    float _pad0;
-    vec3 direction_ws;
-    float _pad1;
 };
 
 
@@ -51,8 +68,6 @@ float light_angle_scale(uint idx) { return lights[idx].angle_scale; }
 float light_angle_offset(uint idx) { return lights[idx].angle_offset; }
 uint light_type(uint idx) { return lights[idx].type; }
 uint light_shadow_idx(uint idx) { return lights[idx].shadow_idx; }
-vec3 light_position_ws(uint idx) { return lights[idx].position_ws; }
-vec3 light_direction_ws(uint idx) { return lights[idx].direction_ws; }
 
 
 float distribution_ggx(float NoH, float alpha)

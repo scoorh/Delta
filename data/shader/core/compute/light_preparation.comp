@@ -1,6 +1,5 @@
 #version 450
-#define POST_PROCESS_PIPELINE
-#define LIGHT_SSBO_WRITABLE
+#define LIGHT_PREPARATION_PIPELINE
 #include "../type/common.glsl"
 #include "../type/frame_uniform.glsl"
 #include "../type/light.glsl"

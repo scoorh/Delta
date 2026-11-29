@@ -13,6 +13,7 @@ namespace file::resource_package
         const auto post_process_pipeline = resource::pipeline::find(metadata::resource_package::post_process_pipeline_id);
         const auto draw_character_pipeline = resource::pipeline::find(metadata::resource_package::draw_character_pipeline_id);
         const auto outer_mesh_outline_pipeline = resource::pipeline::find(metadata::resource_package::outer_mesh_outline_pipeline_id);
+        const auto light_preparation_pipeline = resource::pipeline::find(metadata::resource_package::light_preparation_pipeline_id);
 
         const auto linear_linear_linear_sampler = resource::image_sampler::find(metadata::resource_package::linear_linear_linear_sampler_id);
         const auto nearest_nearest_nearest_sampler = resource::image_sampler::find(metadata::resource_package::nearest_nearest_nearest_sampler_id);
@@ -25,6 +26,8 @@ namespace file::resource_package
             logger::critical_error(logger::code::missing_draw_character_pipeline, metadata::resource_package::draw_character_pipeline_id);
         if (!outer_mesh_outline_pipeline)
             logger::critical_error(logger::code::missing_outer_mesh_outline_pipeline, metadata::resource_package::outer_mesh_outline_pipeline_id);
+        if (!light_preparation_pipeline)
+            logger::critical_error(logger::code::missing_light_preparation_pipeline, metadata::resource_package::light_preparation_pipeline_id);
 
         if (!linear_linear_linear_sampler)
             logger::critical_error(logger::code::missing_linear_linear_linear_sampler, metadata::resource_package::linear_linear_linear_sampler_id);

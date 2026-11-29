@@ -62,10 +62,12 @@ namespace renderer
             VkDescriptorSet image_data;
             VkDescriptorSet ui_data;
             VkDescriptorSet mesh_cull_data;
+            VkDescriptorSet light_preparation_data;
             VkDescriptorSet draw_mesh_array[resource::pipeline_layout::draw_mesh::descriptor_count];
             VkDescriptorSet cull_mesh_array[resource::pipeline_layout::cull_mesh::descriptor_count];
             VkDescriptorSet post_process_array[resource::pipeline_layout::post_process::descriptor_count];
             VkDescriptorSet draw_ui_array[resource::pipeline_layout::draw_ui::descriptor_count];
+            VkDescriptorSet light_preparation_array[resource::pipeline_layout::light_preparation::descriptor_count];
         } descriptor_set;
 
         resource::gpu_transfer_work_t* gpu_transfer_work;
@@ -80,6 +82,7 @@ namespace renderer
             u32 mesh_instances;
             u32 materials;
             u32 lights;
+            u32 light_preparation_data;
             u32 ui_instances;
         } data_offset;
 
@@ -94,17 +97,23 @@ namespace renderer
         {
             struct
             {
-                VkPipeline post_process_pipeline;
-                VkPipelineLayout post_process_pipeline_layout;
+                VkPipeline handle;
+                VkPipelineLayout layout;
                 resource::pipeline_layout::post_process::push_constant_t push_constant;
             } post_process;
 
             struct
             {
-                VkPipeline cull_mesh;
-                VkPipelineLayout cull_mesh_layout;
+                VkPipeline handle;
+                VkPipelineLayout layout;
                 u32 wave_size;
             } compute;
+
+            struct
+            {
+                VkPipeline handle;
+                VkPipelineLayout layout;
+            } light_preparation;
         } pipeline;
 
 

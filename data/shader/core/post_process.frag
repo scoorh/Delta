@@ -15,15 +15,10 @@
 layout(push_constant) uniform PushConstant
 {
     uint color_attachment_image_idx;
-    uint color_attachment_sampler_idx;
     uint normal_attachment_image_idx;
-    uint normal_attachment_sampler_idx;
     uint depth_attachment_image_idx;
-    uint depth_attachment_sampler_idx;
     uint material_attachment_image_idx;
-    uint material_attachment_sampler_idx;
     uint mraos_attachment_image_idx;
-    uint mraos_attachment_sampler_idx;
     float hdr_exposure;
 };
 

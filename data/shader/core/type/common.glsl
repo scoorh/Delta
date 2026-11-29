@@ -35,11 +35,23 @@ const uint compute_wave_size = 32;
 #define MATERIAL_SSBO_SET 0
 #define MATERIAL_SSBO_BINDING 1
 #define LIGHT_SSBO_SET 0
-#define LIGHT_SSBO_BINDING 1
+#define LIGHT_SSBO_BINDING 2
 #define SAMPLED_IMAGE_ARRAY_SET 1
 #define SAMPLED_IMAGE_ARRAY_BINDING 0
 #define SAMPLER_ARRAY_SET 1
 #define SAMPLER_ARRAY_BINDING 1
+#endif
+
+#ifdef LIGHT_PREPARATION_PIPELINE
+#define FRAME_UNIFORM_SET 0
+#define FRAME_UNIFORM_BINDING 0
+#define LIGHT_SSBO_SET 0
+#define LIGHT_SSBO_BINDING 2
+#define LIGHT_SSBO_ACCESS writeonly
+#define LIGHT_SSBO_WRITABLE
+#define LIGHT_PREPARATION_SSBO_SET 1
+#define LIGHT_PREPARATION_SSBO_BINDING 0
+#define LIGHT_PREPARATION_SSBO_ACCESS readonly
 #endif
 
 
@@ -51,7 +63,7 @@ const uint compute_wave_size = 32;
 #define MATERIAL_SSBO_ACCESS readonly
 #endif
 
-#ifdef LIGHT_SSBO_WRITABLE
+#if defined(LIGHT_SSBO_WRITABLE) && !defined(LIGHT_SSBO_ACCESS)
 #define LIGHT_SSBO_ACCESS
 #endif
 #ifndef LIGHT_SSBO_ACCESS

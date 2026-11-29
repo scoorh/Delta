@@ -6,6 +6,7 @@ static void create_mesh_cull_data();
 static void create_image_data();
 static void create_ui_data();
 static void create_mesh_data();
+static void create_light_preparation_data();
 
 
 namespace resource::descriptor_set_layout
@@ -17,6 +18,7 @@ namespace resource::descriptor_set_layout
         create_image_data();
         create_ui_data();
         create_mesh_data();
+        create_light_preparation_data();
     }
 }
 
@@ -44,7 +46,7 @@ static void create_frame_data()
     binding->binding = resource::descriptor_set_layout::frame_data::lights_ssbo_binding_idx;
     binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     binding->descriptorCount = 1;
-    binding->stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+    binding->stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
 
     layout_create_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
     layout_create_info.bindingCount = binding_count;
@@ -216,5 +218,30 @@ static void create_mesh_data()
     if (result)
     {
         logger::critical_error(logger::code::vkCreateDescriptorSetLayout_mesh_data, result);
+    }
+}
+
+
+static void create_light_preparation_data()
+{
+    constexpr u32 binding_count = 1;
+    VkDescriptorSetLayoutBinding bindings[binding_count] = {};
+    VkDescriptorSetLayoutBinding *binding;
+    VkDescriptorSetLayoutCreateInfo layout_create_info = {};
+
+    binding = &bindings[resource::descriptor_set_layout::light_preparation::light_data_ssbo_binding_idx];
+    binding->binding = resource::descriptor_set_layout::light_preparation::light_data_ssbo_binding_idx;
+    binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    binding->descriptorCount = 1;
+    binding->stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+
+    layout_create_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+    layout_create_info.bindingCount = binding_count;
+    layout_create_info.pBindings = bindings;
+
+    const auto result = vulkan::vkCreateDescriptorSetLayout(renderer::device, &layout_create_info, nullptr, &resource::descriptor_set_layouts.light_preparation_data);
+    if (result)
+    {
+        logger::critical_error(logger::code::vkCreateDescriptorSetLayout_light_preparation_data, result);
     }
 }

@@ -85,6 +85,20 @@ namespace resource
 
 
         // ==================================================
+        // light preparation data
+        // ==================================================
+        struct light_preparation_data_t
+        {
+            math::vector3_t position_ws;
+            f32 _pad0;
+            math::vector3_t direction_ws;
+            f32 _pad1;
+        };
+
+        static_assert(sizeof(light_preparation_data_t) % 16 == 0);
+
+
+        // ==================================================
         // light instance
         // ==================================================
         struct light_instance_t
@@ -99,14 +113,9 @@ namespace resource
             f32 angle_offset;
             u32 type;
             u32 shadow_idx;
-            math::vector3_t position_ws;
-            f32 _pad0;
-            math::vector3_t direction_ws;
-            f32 _pad1;
         };
 
         static_assert(sizeof(light_instance_t) % 16 == 0);
-
 
 
         // ==================================================
@@ -273,7 +282,7 @@ namespace resource
     // ==================================================
     namespace descriptor_set_layout
     {
-        constexpr u32 count = 5;
+        constexpr u32 count = 6;
 
 
         // ==================================================
@@ -358,7 +367,25 @@ namespace resource
         // ==================================================
         namespace ui_data
         {
+            constexpr u32 idx = 4;
+
             constexpr u32 instances_ssbo_binding_idx = 0;
+
+            constexpr u32 uniform_buffer_count = 0;
+            constexpr u32 sampler_count = 0;
+            constexpr u32 sampled_image_count = 0;
+            constexpr u32 storage_buffer_count = 1;
+        }
+
+
+        // ==================================================
+        // light preparation
+        // ==================================================
+        namespace light_preparation
+        {
+            constexpr u32 idx = 5;
+
+            constexpr u32 light_data_ssbo_binding_idx = 0;
 
             constexpr u32 uniform_buffer_count = 0;
             constexpr u32 sampler_count = 0;
@@ -373,14 +400,21 @@ namespace resource
         struct
         {
             VkDescriptorSetLayout frame_data;
-            VkDescriptorSetLayout mesh_data;
             VkDescriptorSetLayout mesh_cull_data;
-            VkDescriptorSetLayout ui_data;
+            VkDescriptorSetLayout mesh_data;
             VkDescriptorSetLayout image_data;
+            VkDescriptorSetLayout ui_data;
+            VkDescriptorSetLayout light_preparation_data;
         };
 
         VkDescriptorSetLayout array[descriptor_set_layout::count];
     };
+    static_assert(offsetof(descriptor_set_layout_t, array[descriptor_set_layout::frame_data::idx]) == offsetof(descriptor_set_layout_t, frame_data));
+    static_assert(offsetof(descriptor_set_layout_t, array[descriptor_set_layout::mesh_data::idx]) == offsetof(descriptor_set_layout_t, mesh_data));
+    static_assert(offsetof(descriptor_set_layout_t, array[descriptor_set_layout::mesh_cull_data::idx]) == offsetof(descriptor_set_layout_t, mesh_cull_data));
+    static_assert(offsetof(descriptor_set_layout_t, array[descriptor_set_layout::ui_data::idx]) == offsetof(descriptor_set_layout_t, ui_data));
+    static_assert(offsetof(descriptor_set_layout_t, array[descriptor_set_layout::image_data::idx]) == offsetof(descriptor_set_layout_t, image_data));
+    static_assert(offsetof(descriptor_set_layout_t, array[descriptor_set_layout::light_preparation::idx]) == offsetof(descriptor_set_layout_t, light_preparation_data));
 
 
     // ==================================================
@@ -388,7 +422,7 @@ namespace resource
     // ==================================================
     namespace pipeline_layout
     {
-        constexpr u32 count = 4;
+        constexpr u32 count = 5;
 
 
         // ==================================================
@@ -456,15 +490,10 @@ namespace resource
             struct push_constant_t
             {
                 u32 color_attachment_image_idx;
-                u32 color_attachment_sampler_idx;
                 u32 normal_attachment_image_idx;
-                u32 normal_attachment_sampler_idx;
                 u32 depth_attachment_image_idx;
-                u32 depth_attachment_sampler_idx;
                 u32 material_attachment_image_idx;
-                u32 material_attachment_sampler_idx;
                 u32 mraos_attachment_image_idx;
-                u32 mraos_attachment_sampler_idx;
                 union
                 {
                     struct
@@ -472,6 +501,26 @@ namespace resource
                         f32 exposure;
                     } post_process;
                 };
+            };
+        }
+
+
+        // ==================================================
+        // light preparation
+        // ==================================================
+        namespace light_preparation
+        {
+            constexpr u32 idx = 4;
+
+            constexpr u32 descriptor_count = 2;
+
+            constexpr u32 frame_data_descriptor_idx = 0;
+            constexpr u32 preparation_data_descriptor_idx = 1;
+
+            struct push_constant_t
+            {
+                u32 light_count;
+                u32 directional_light_count;
             };
         }
     }
@@ -485,6 +534,7 @@ namespace resource
             VkPipelineLayout cull_mesh;
             VkPipelineLayout draw_mesh;
             VkPipelineLayout post_process;
+            VkPipelineLayout light_preparation;
         };
 
         VkPipelineLayout array[pipeline_layout::count];

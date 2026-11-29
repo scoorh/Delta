@@ -44,6 +44,18 @@ float linearize_depth(float depth)
 }
 
 
+vec3 reconstruct_view_ray(vec2 pixel, float depth)
+{
+    vec2 ndc = pixel_to_ndc(pixel);
+
+    return vec3(
+        ndc.x * inverse_projection_matrix()[0][0],
+        ndc.y * inverse_projection_matrix()[1][1],
+        1.0
+    );
+}
+
+
 vec3 reconstruct_view_position(vec2 pixel, float depth)
 {
     vec2 ndc = pixel_to_ndc(pixel);

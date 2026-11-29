@@ -35,6 +35,7 @@ namespace renderer
         initialize_swapchain();
         resource::gpu_transfer_work::initialize();
         file::resource_package::load_everything("data/core.package");
+        file::resource_package::validate_core_package_load();
         initialize_frames();
     }
 
@@ -315,9 +316,9 @@ static void post_process_pass(renderer::frame_t *frame)
 
 
     frame->pipeline.post_process.push_constant.post_process.exposure = 0.0f;
-    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, frame->pipeline.post_process.post_process_pipeline);
-    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, frame->pipeline.post_process.post_process_pipeline_layout, 0, resource::pipeline_layout::post_process::descriptor_count, frame->descriptor_set.post_process_array, 0, nullptr);
-    vulkan::vkCmdPushConstants(cmd, frame->pipeline.post_process.post_process_pipeline_layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(frame->pipeline.post_process.push_constant), &frame->pipeline.post_process.push_constant);
+    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, frame->pipeline.post_process.handle);
+    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, frame->pipeline.post_process.layout, 0, resource::pipeline_layout::post_process::descriptor_count, frame->descriptor_set.post_process_array, 0, nullptr);
+    vulkan::vkCmdPushConstants(cmd, frame->pipeline.post_process.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(frame->pipeline.post_process.push_constant), &frame->pipeline.post_process.push_constant);
     vulkan::vkCmdDraw(cmd, 3, 1, 0, 0);
 
 
@@ -719,9 +720,9 @@ static void cull_mesh_pass(renderer::frame_t *frame)
     cull_mesh_push_constant.instance_count = 3;
     cull_mesh_push_constant.indirect_draw_cmd_count = 3;
 
-    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.compute.cull_mesh);
-    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.compute.cull_mesh_layout, 0, resource::pipeline_layout::cull_mesh::descriptor_count, frame->descriptor_set.cull_mesh_array, 0, nullptr);
-    vulkan::vkCmdPushConstants(cmd, frame->pipeline.compute.cull_mesh_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(cull_mesh_push_constant), &cull_mesh_push_constant);
+    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.compute.handle);
+    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.compute.layout, 0, resource::pipeline_layout::cull_mesh::descriptor_count, frame->descriptor_set.cull_mesh_array, 0, nullptr);
+    vulkan::vkCmdPushConstants(cmd, frame->pipeline.compute.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(cull_mesh_push_constant), &cull_mesh_push_constant);
     vulkan::vkCmdDispatch(cmd, (cull_mesh_push_constant.indirect_draw_cmd_count + frame->pipeline.compute.wave_size - 1) / frame->pipeline.compute.wave_size, 1, 1);
 
     VkBufferMemoryBarrier2 buffer_memory_barrier[2] = {};

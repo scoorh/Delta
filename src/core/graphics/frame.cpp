@@ -29,15 +29,13 @@ namespace renderer
     {
         const auto cull_mesh_pipeline = resource::pipeline::find(metadata::resource_package::cull_mesh_pipeline_id);
         const auto post_process_pipeline = resource::pipeline::find(metadata::resource_package::post_process_pipeline_id);
+        const auto light_preparation_pipeline = resource::pipeline::find(metadata::resource_package::light_preparation_pipeline_id);
 
         const auto color_attachment_image_ = resource::image::find(resource::color_attachment_image_id);
         const auto normal_attachment_image_ = resource::image::find(resource::normal_attachment_image_id);
         const auto depth_attachment_image_ = resource::image::find(resource::depth_attachment_image_id);
         const auto material_attachment_image_ = resource::image::find(resource::material_attachment_image_id);
         const auto mraos_attachment_image_ = resource::image::find(resource::mraos_attachment_image_id);
-
-        const auto linear_linear_linear_sampler = resource::image_sampler::find(metadata::resource_package::linear_linear_linear_sampler_id);
-        const auto nearest_nearest_nearest_sampler = resource::image_sampler::find(metadata::resource_package::nearest_nearest_nearest_sampler_id);
 
 
         for (u8 f = 0; f < frames_in_flight; ++f)
@@ -55,22 +53,20 @@ namespace renderer
             frame->gpu_transfer_work->booked = true;
             frame->gpu_transfer_completed = frame->gpu_transfer_work->transfer_completed;
 
-            frame->pipeline.compute.cull_mesh = cull_mesh_pipeline->handle;
-            frame->pipeline.compute.cull_mesh_layout = cull_mesh_pipeline->layout;
+            frame->pipeline.compute.handle = cull_mesh_pipeline->handle;
+            frame->pipeline.compute.layout = cull_mesh_pipeline->layout;
             frame->pipeline.compute.wave_size = 32;
 
-            frame->pipeline.post_process.post_process_pipeline = post_process_pipeline->handle;
-            frame->pipeline.post_process.post_process_pipeline_layout = post_process_pipeline->layout;
+            frame->pipeline.light_preparation.handle = light_preparation_pipeline->handle;
+            frame->pipeline.light_preparation.layout = light_preparation_pipeline->layout;
+
+            frame->pipeline.post_process.handle = post_process_pipeline->handle;
+            frame->pipeline.post_process.layout = post_process_pipeline->layout;
             frame->pipeline.post_process.push_constant.color_attachment_image_idx = color_attachment_image_->descriptor_index;
-            frame->pipeline.post_process.push_constant.color_attachment_sampler_idx = linear_linear_linear_sampler->descriptor_index;
             frame->pipeline.post_process.push_constant.normal_attachment_image_idx = normal_attachment_image_->descriptor_index;
-            frame->pipeline.post_process.push_constant.normal_attachment_sampler_idx = nearest_nearest_nearest_sampler->descriptor_index;
             frame->pipeline.post_process.push_constant.depth_attachment_image_idx = depth_attachment_image_->descriptor_index;
-            frame->pipeline.post_process.push_constant.depth_attachment_sampler_idx = linear_linear_linear_sampler->descriptor_index;
             frame->pipeline.post_process.push_constant.material_attachment_image_idx = material_attachment_image_->descriptor_index;
-            frame->pipeline.post_process.push_constant.material_attachment_sampler_idx = linear_linear_linear_sampler->descriptor_index;
             frame->pipeline.post_process.push_constant.mraos_attachment_image_idx = mraos_attachment_image_->descriptor_index;
-            frame->pipeline.post_process.push_constant.mraos_attachment_sampler_idx = linear_linear_linear_sampler->descriptor_index;
         }
     }
 }
@@ -183,7 +179,7 @@ static void create_command_buffers(renderer::frame_t* frame)
 
 static void create_descriptor_pool(renderer::frame_t* frame)
 {
-    constexpr u32 max_sets = 5;
+    constexpr u32 max_sets = 6;
     constexpr u32 sizes_count = 4;
     VkDescriptorPoolSize sizes[sizes_count];
     sizes[0].type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
@@ -191,25 +187,29 @@ static void create_descriptor_pool(renderer::frame_t* frame)
                                resource::descriptor_set_layout::image_data::sampled_image_count +
                                resource::descriptor_set_layout::mesh_cull_data::sampled_image_count +
                                resource::descriptor_set_layout::mesh_data::sampled_image_count +
-                               resource::descriptor_set_layout::ui_data::sampled_image_count;
+                               resource::descriptor_set_layout::ui_data::sampled_image_count +
+                               resource::descriptor_set_layout::light_preparation::sampled_image_count;
     sizes[1].type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     sizes[1].descriptorCount = resource::descriptor_set_layout::frame_data::storage_buffer_count +
                                resource::descriptor_set_layout::image_data::storage_buffer_count +
                                resource::descriptor_set_layout::mesh_cull_data::storage_buffer_count +
                                resource::descriptor_set_layout::mesh_data::storage_buffer_count +
-                               resource::descriptor_set_layout::ui_data::storage_buffer_count;
+                               resource::descriptor_set_layout::ui_data::storage_buffer_count +
+                               resource::descriptor_set_layout::light_preparation::storage_buffer_count;
     sizes[2].type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
     sizes[2].descriptorCount = resource::descriptor_set_layout::frame_data::uniform_buffer_count +
                                resource::descriptor_set_layout::image_data::uniform_buffer_count +
                                resource::descriptor_set_layout::mesh_cull_data::uniform_buffer_count +
                                resource::descriptor_set_layout::mesh_data::uniform_buffer_count +
-                               resource::descriptor_set_layout::ui_data::uniform_buffer_count;
+                               resource::descriptor_set_layout::ui_data::uniform_buffer_count +
+                               resource::descriptor_set_layout::light_preparation::uniform_buffer_count;
     sizes[3].type = VK_DESCRIPTOR_TYPE_SAMPLER;
     sizes[3].descriptorCount = resource::descriptor_set_layout::frame_data::sampler_count +
                                resource::descriptor_set_layout::image_data::sampler_count +
                                resource::descriptor_set_layout::mesh_cull_data::sampler_count +
                                resource::descriptor_set_layout::mesh_data::sampler_count +
-                               resource::descriptor_set_layout::ui_data::sampler_count;
+                               resource::descriptor_set_layout::ui_data::sampler_count +
+                               resource::descriptor_set_layout::light_preparation::sampler_count;
 
     VkDescriptorPoolCreateInfo descriptor_pool_create_info = {};
     descriptor_pool_create_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
@@ -233,7 +233,7 @@ static void create_descriptor_sets(renderer::frame_t* frame)
     allocate_info.descriptorPool = frame->descriptor_pool;
     allocate_info.descriptorSetCount = 1;
 
-    constexpr u32 set_count = 5;
+    constexpr u32 set_count = 6;
     struct
     {
         VkDescriptorSetLayout layout;
@@ -252,6 +252,9 @@ static void create_descriptor_sets(renderer::frame_t* frame)
 
     data[4].layout = resource::descriptor_set_layouts.ui_data;
     data[4].dst = &frame->descriptor_set.ui_data;
+
+    data[5].layout = resource::descriptor_set_layouts.light_preparation_data;
+    data[5].dst = &frame->descriptor_set.light_preparation_data;
 
     for (u32 i = 0; i < set_count; ++i)
     {
@@ -277,12 +280,15 @@ static void create_descriptor_sets(renderer::frame_t* frame)
 
     frame->descriptor_set.post_process_array[resource::pipeline_layout::post_process::frame_data_descriptor_idx] = frame->descriptor_set.frame_data;
     frame->descriptor_set.post_process_array[resource::pipeline_layout::post_process::image_data_descriptor_idx] = frame->descriptor_set.image_data;
+
+    frame->descriptor_set.light_preparation_array[resource::pipeline_layout::light_preparation::frame_data_descriptor_idx] = frame->descriptor_set.frame_data;
+    frame->descriptor_set.light_preparation_array[resource::pipeline_layout::light_preparation::preparation_data_descriptor_idx] = frame->descriptor_set.light_preparation_data;
 }
 
 
 static void create_data_buffer(renderer::frame_t* frame, const u8 frame_idx)
 {
-    constexpr u32 total_offset_count = 8;
+    constexpr u32 total_offset_count = 9;
     struct _offsets_t
     {
         u32 *dst_offset;
@@ -319,6 +325,8 @@ static void create_data_buffer(renderer::frame_t* frame, const u8 frame_idx)
     offsets[6].memory_size = settings::memory::frame_ui_instance_buffer_size;
     offsets[7].dst_offset = &frame->data_offset.lights;
     offsets[7].memory_size = settings::memory::frame_light_buffer_size;
+    offsets[8].dst_offset = &frame->data_offset.light_preparation_data;
+    offsets[8].memory_size = settings::memory::frame_light_preparation_data_buffer_size;
 
     for (u32 i = uniform_alignment_count; i < total_offset_count; ++i)
     {
