@@ -100,7 +100,7 @@ namespace file::resource_package
             base::move_pointer(&f->base, setup->package_data_offset);
             base::read_binary(&f->base, spirv_code, setup->code_size);
 
-            if (!resource::shader::create(setup, spirv_code))
+            if (!resource::shader::create(*setup, spirv_code))
                 result = false;
         }
 
@@ -138,7 +138,7 @@ namespace file::resource_package
                 shader_module_array[1] = resource::shader::find_module(setup->fragment_shader_id);
             }
 
-            if (!resource::pipeline::create(setup, shader_module_array))
+            if (!resource::pipeline::create(*setup, shader_module_array))
                 result = false;
         }
 
@@ -165,7 +165,7 @@ namespace file::resource_package
         {
             const auto setup = &setup_array[i];
 
-            if (!resource::buffer::create(setup))
+            if (!resource::buffer::create(*setup))
                 result = false;
         }
 
@@ -191,7 +191,7 @@ namespace file::resource_package
         for (u32 i = 0; i < f->header.mesh_count; ++i)
         {
             const auto setup = &setup_array[i];
-            const auto mesh = resource::mesh::create(setup);
+            const auto mesh = resource::mesh::create(*setup);
 
             if (!mesh)
             {
@@ -202,7 +202,7 @@ namespace file::resource_package
             if (!send_mesh_to_gpu(mesh, setup, &f->base))
             {
                 result = false;
-                resource::mesh::destroy(mesh);
+                resource::mesh::destroy(*mesh);
             }
         }
 
@@ -229,7 +229,7 @@ namespace file::resource_package
         {
             const auto setup = &setup_array[i];
 
-            if (!resource::image::create(setup))
+            if (!resource::image::create(*setup))
                 result = false;
         }
 
@@ -256,7 +256,7 @@ namespace file::resource_package
         {
             const auto setup = &setup_array[i];
 
-            if (!resource::image_sampler::create(setup))
+            if (!resource::image_sampler::create(*setup))
                 result = false;
         }
 
@@ -284,7 +284,7 @@ namespace file::resource_package
         for (u32 i = 0; i < f->header.material_count; ++i)
         {
             const auto setup = &setup_array[i];
-            const auto material = resource::material::create(setup);
+            const auto material = resource::material::create(*setup);
 
             if (!material)
             {
@@ -301,7 +301,7 @@ namespace file::resource_package
             result = false;
             for (u32 i = 0; i < created_material_count; ++i)
             {
-                resource::material::destroy(created_materials[i]);
+                resource::material::destroy(*created_materials[i]);
             }
         }
 
@@ -323,7 +323,7 @@ static b8 send_mesh_to_gpu(resource::mesh_t *mesh, const resource::mesh::setup_t
     {
         return false;
     }
-    if (!resource::gpu_transfer_work::begin(gpu_transfer_work))
+    if (!resource::gpu_transfer_work::begin(*gpu_transfer_work))
     {
         goto end;
     }
@@ -337,7 +337,7 @@ static b8 send_mesh_to_gpu(resource::mesh_t *mesh, const resource::mesh::setup_t
     cmd.buffer.src_size = setup->vertex_count * setup->position_vertex_size;
     cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
     cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
-    resource::gpu_transfer_work::send_buffer_cmd(gpu_transfer_work, &cmd);
+    resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, cmd);
     file::base::read_binary(file, gpu_transfer_work->src_memory + cmd.buffer.src_offset, cmd.buffer.src_size);
 
     cmd.buffer.dst = mesh->attribute_vertex_buffer;
@@ -346,7 +346,7 @@ static b8 send_mesh_to_gpu(resource::mesh_t *mesh, const resource::mesh::setup_t
     cmd.buffer.src_size = setup->vertex_count * setup->attribute_vertex_size;
     cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
     cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
-    resource::gpu_transfer_work::send_buffer_cmd(gpu_transfer_work, &cmd);
+    resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, cmd);
     file::base::read_binary(file, gpu_transfer_work->src_memory + cmd.buffer.src_offset, cmd.buffer.src_size);
 
     cmd.buffer.dst = mesh->index_buffer;
@@ -355,11 +355,11 @@ static b8 send_mesh_to_gpu(resource::mesh_t *mesh, const resource::mesh::setup_t
     cmd.buffer.src_size = setup->index_count * setup->index_size;
     cmd.memory_barrier.access_mask = VK_ACCESS_2_INDEX_READ_BIT;
     cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT;
-    resource::gpu_transfer_work::send_buffer_cmd(gpu_transfer_work, &cmd);
+    resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, cmd);
     file::base::read_binary(file, gpu_transfer_work->src_memory + cmd.buffer.src_offset, cmd.buffer.src_size);
 
 
-    if (!resource::gpu_transfer_work::submit(gpu_transfer_work, nullptr, false))
+    if (!resource::gpu_transfer_work::submit(*gpu_transfer_work, nullptr, false))
     {
         goto end;
     }
@@ -367,7 +367,7 @@ static b8 send_mesh_to_gpu(resource::mesh_t *mesh, const resource::mesh::setup_t
     result = true;
 
 end:
-    resource::gpu_transfer_work::unbook(gpu_transfer_work);
+    resource::gpu_transfer_work::unbook(*gpu_transfer_work);
     return result;
 }
 
@@ -384,7 +384,7 @@ static b8 send_materials_to_gpu(resource::material_t **materials, const u32 mate
     {
         return false;
     }
-    if (!resource::gpu_transfer_work::begin(gpu_transfer_work))
+    if (!resource::gpu_transfer_work::begin(*gpu_transfer_work))
     {
         goto end;
     }
@@ -400,7 +400,7 @@ static b8 send_materials_to_gpu(resource::material_t **materials, const u32 mate
 
         for (u32 m = 0; m < material_count; ++m)
         {
-            src = resource::gpu_transfer_work::memory_pointer<resource::shader::material_t>(gpu_transfer_work);
+            src = resource::gpu_transfer_work::memory_pointer<resource::shader::material_t>(*gpu_transfer_work);
             src->color = materials[m]->color;
             src->shadow_tint = materials[m]->shadow_tint;
             src->shadow_threshold = materials[m]->shadow_threshold;
@@ -413,18 +413,18 @@ static b8 send_materials_to_gpu(resource::material_t **materials, const u32 mate
             cmd.buffer.dst_offset = renderer::frames[f].data_offset.materials + materials[m]->descriptor_index * sizeof(resource::shader::material_t);
             cmd.buffer.src_offset = m * sizeof(resource::shader::material_t);
 
-            resource::gpu_transfer_work::send_buffer_cmd(gpu_transfer_work, &cmd);
+            resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, cmd);
         }
     }
 
 
-    if (!resource::gpu_transfer_work::submit(gpu_transfer_work, nullptr, false))
+    if (!resource::gpu_transfer_work::submit(*gpu_transfer_work, nullptr, false))
     {
         goto end;
     }
 
     result = true;
 end:
-    resource::gpu_transfer_work::unbook(gpu_transfer_work);
+    resource::gpu_transfer_work::unbook(*gpu_transfer_work);
     return result;
 }

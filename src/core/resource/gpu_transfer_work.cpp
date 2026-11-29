@@ -62,25 +62,25 @@ namespace resource::gpu_transfer_work
     }
 
 
-    void unbook(gpu_transfer_work_t *work)
+    void unbook(gpu_transfer_work_t &work)
     {
-        work->booked = false;
+        work.booked = false;
     }
 
 
-    b8 begin(gpu_transfer_work_t *work)
+    b8 begin(gpu_transfer_work_t &work)
     {
-        VkResult result = vulkan::vkGetFenceStatus(renderer::device, work->all_completed);
+        VkResult result = vulkan::vkGetFenceStatus(renderer::device, work.all_completed);
         if (result)
         {
             logger::error(logger::code::vkGetFenceStatus_gpu_transfer_work, result);
             return false;
         }
 
-        work->used_memory = 0;
-        vulkan::vkResetCommandPool(renderer::device, work->default_cmd_pool, 0);
+        work.used_memory = 0;
+        vulkan::vkResetCommandPool(renderer::device, work.default_cmd_pool, 0);
 
-        const auto cmd = work->cmd_buffer;
+        const auto cmd = work.cmd_buffer;
 
         VkCommandBufferBeginInfo command_buffer_begin_info = {};
         command_buffer_begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -97,9 +97,9 @@ namespace resource::gpu_transfer_work
     }
 
 
-    b8 submit(gpu_transfer_work_t *work, VkSemaphore wait_for_semaphore, b8 signal_semaphore)
+    b8 submit(gpu_transfer_work_t &work, VkSemaphore wait_for_semaphore, b8 signal_semaphore)
     {
-        const auto cmd = work->cmd_buffer;
+        const auto cmd = work.cmd_buffer;
 
         auto result = vulkan::vkEndCommandBuffer(cmd);
         if (result)
@@ -121,7 +121,7 @@ namespace resource::gpu_transfer_work
         cmd_buffer_submit_info.commandBuffer = cmd;
 
         signal_semaphore_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
-        signal_semaphore_info.semaphore = work->transfer_completed;
+        signal_semaphore_info.semaphore = work.transfer_completed;
         signal_semaphore_info.stageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
 
         submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
@@ -132,10 +132,10 @@ namespace resource::gpu_transfer_work
         submit_info.signalSemaphoreInfoCount = signal_semaphore ? 1 : 0;
         submit_info.pSignalSemaphoreInfos = signal_semaphore ? &signal_semaphore_info : nullptr;
 
-        vulkan::vkResetFences(renderer::device, 1, &work->all_completed);
+        vulkan::vkResetFences(renderer::device, 1, &work.all_completed);
 
         renderer::lock_queue_mutex();
-        result = vulkan::vkQueueSubmit2(renderer::default_queue, 1, &submit_info, work->all_completed);
+        result = vulkan::vkQueueSubmit2(renderer::default_queue, 1, &submit_info, work.all_completed);
         renderer::unlock_queue_mutex();
 
         if (result)
@@ -147,24 +147,24 @@ namespace resource::gpu_transfer_work
     }
 
 
-    void send_buffer_cmd(gpu_transfer_work_t *work, const gpu_transfer_work_t::cmd_t *cmd)
+    void send_buffer_cmd(gpu_transfer_work_t &work, const gpu_transfer_work_t::cmd_t &cmd)
     {
-        const auto cmd_buffer = work->cmd_buffer;
+        const auto cmd_buffer = work.cmd_buffer;
 
-        work->used_memory += cmd->buffer.src_size;
+        work.used_memory += cmd.buffer.src_size;
 
 
         VkBufferCopy2 copy_region = {};
         VkCopyBufferInfo2 buffer_copy_info = {};
 
         copy_region.sType = VK_STRUCTURE_TYPE_BUFFER_COPY_2;
-        copy_region.srcOffset = cmd->buffer.src_offset;
-        copy_region.dstOffset = cmd->buffer.dst_offset;
-        copy_region.size = cmd->buffer.src_size;
+        copy_region.srcOffset = cmd.buffer.src_offset;
+        copy_region.dstOffset = cmd.buffer.dst_offset;
+        copy_region.size = cmd.buffer.src_size;
 
         buffer_copy_info.sType = VK_STRUCTURE_TYPE_COPY_BUFFER_INFO_2;
-        buffer_copy_info.srcBuffer = work->src_buffer;
-        buffer_copy_info.dstBuffer = cmd->buffer.dst;
+        buffer_copy_info.srcBuffer = work.src_buffer;
+        buffer_copy_info.dstBuffer = cmd.buffer.dst;
         buffer_copy_info.regionCount = 1;
         buffer_copy_info.pRegions = &copy_region;
 
@@ -177,13 +177,13 @@ namespace resource::gpu_transfer_work
         buffer_memory_barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
         buffer_memory_barrier.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
         buffer_memory_barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
-        buffer_memory_barrier.dstStageMask = cmd->memory_barrier.stage_mask;
-        buffer_memory_barrier.dstAccessMask = cmd->memory_barrier.access_mask;
+        buffer_memory_barrier.dstStageMask = cmd.memory_barrier.stage_mask;
+        buffer_memory_barrier.dstAccessMask = cmd.memory_barrier.access_mask;
         buffer_memory_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
         buffer_memory_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        buffer_memory_barrier.buffer = cmd->buffer.dst;
-        buffer_memory_barrier.offset = cmd->buffer.dst_offset;
-        buffer_memory_barrier.size = cmd->buffer.src_size;
+        buffer_memory_barrier.buffer = cmd.buffer.dst;
+        buffer_memory_barrier.offset = cmd.buffer.dst_offset;
+        buffer_memory_barrier.size = cmd.buffer.src_size;
 
         barrier_dependency_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
         barrier_dependency_info.bufferMemoryBarrierCount = 1;
@@ -193,30 +193,30 @@ namespace resource::gpu_transfer_work
     }
 
 
-    void send_image_cmd(gpu_transfer_work_t *work, const gpu_transfer_work_t::cmd_t *cmd)
+    void send_image_cmd(gpu_transfer_work_t &work, const gpu_transfer_work_t::cmd_t &cmd)
     {
     }
 
 
-    void read_attachment_cmd(gpu_transfer_work_t *work, const gpu_transfer_work_t::cmd_t *cmd)
+    void read_attachment_cmd(gpu_transfer_work_t &work, const gpu_transfer_work_t::cmd_t &cmd)
     {
-        const auto cmd_buffer = work->cmd_buffer;
+        const auto cmd_buffer = work.cmd_buffer;
 
-        work->used_memory += cmd->attachment_readback.src_size;
+        work.used_memory += cmd.attachment_readback.src_size;
 
 
         VkBufferImageCopy copy_region = {};
 
-        copy_region.bufferOffset = cmd->attachment_readback.dst_offset;
+        copy_region.bufferOffset = cmd.attachment_readback.dst_offset;
         copy_region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
         copy_region.imageSubresource.layerCount = 1;
-        copy_region.imageOffset.x = cmd->attachment_readback.src_x_offset;
-        copy_region.imageOffset.y = cmd->attachment_readback.src_y_offset;
-        copy_region.imageExtent.width = cmd->attachment_readback.src_width;
-        copy_region.imageExtent.height = cmd->attachment_readback.src_height;
+        copy_region.imageOffset.x = cmd.attachment_readback.src_x_offset;
+        copy_region.imageOffset.y = cmd.attachment_readback.src_y_offset;
+        copy_region.imageExtent.width = cmd.attachment_readback.src_width;
+        copy_region.imageExtent.height = cmd.attachment_readback.src_height;
         copy_region.imageExtent.depth = 1;
 
-        vulkan::vkCmdCopyImageToBuffer(cmd_buffer, cmd->attachment_readback.src, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, cmd->attachment_readback.dst, 1, &copy_region);
+        vulkan::vkCmdCopyImageToBuffer(cmd_buffer, cmd.attachment_readback.src, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, cmd.attachment_readback.dst, 1, &copy_region);
 
 
         VkBufferMemoryBarrier2 buffer_memory_barrier = {};
@@ -225,13 +225,13 @@ namespace resource::gpu_transfer_work
         buffer_memory_barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
         buffer_memory_barrier.srcStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
         buffer_memory_barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
-        buffer_memory_barrier.dstStageMask = cmd->memory_barrier.stage_mask;
-        buffer_memory_barrier.dstAccessMask = cmd->memory_barrier.access_mask;
+        buffer_memory_barrier.dstStageMask = cmd.memory_barrier.stage_mask;
+        buffer_memory_barrier.dstAccessMask = cmd.memory_barrier.access_mask;
         buffer_memory_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
         buffer_memory_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        buffer_memory_barrier.buffer = cmd->attachment_readback.dst;
-        buffer_memory_barrier.offset = cmd->attachment_readback.dst_offset;
-        buffer_memory_barrier.size = cmd->attachment_readback.src_size;
+        buffer_memory_barrier.buffer = cmd.attachment_readback.dst;
+        buffer_memory_barrier.offset = cmd.attachment_readback.dst_offset;
+        buffer_memory_barrier.size = cmd.attachment_readback.src_size;
 
         barrier_dependency_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
         barrier_dependency_info.bufferMemoryBarrierCount = 1;
@@ -352,7 +352,7 @@ static void create_staging_buffer(const u32 work_idx)
     setup.gpu_local_memory = false;
     setup.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
-    const auto buffer = resource::buffer::create(&setup);
+    const auto buffer = resource::buffer::create(setup);
     if (!buffer)
     {
         logger::critical_error(logger::code::create_gpu_transfer_work_staging_buffer, 0);

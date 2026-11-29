@@ -17,7 +17,8 @@ static void readback_interaction_buffer(renderer::frame_t *frame);
 static void transfer_frame_data(renderer::frame_t *frame);
 static void transfer_frame_uniform(renderer::frame_t *frame);
 static void begin_compute_commands(renderer::frame_t *frame);
-static void cull_mesh_pass(renderer::frame_t *frame);
+static void cull_meshes(renderer::frame_t *frame);
+static void prepare_lights(renderer::frame_t *frame);
 static void submit_compute_commands(renderer::frame_t *frame);
 
 
@@ -58,7 +59,8 @@ namespace renderer
         transfer_frame_data(frame);
 
         begin_compute_commands(frame);
-        cull_mesh_pass(frame);
+        cull_meshes(frame);
+        prepare_lights(frame);
         submit_compute_commands(frame);
 
         begin_draw_commands(frame);
@@ -83,39 +85,39 @@ static void geometry_pass(renderer::frame_t *frame)
     layout_transition_barrier_dependency_info.imageMemoryBarrierCount = attachment_image_barrier_count;
     layout_transition_barrier_dependency_info.pImageMemoryBarriers = attachment_image_barriers;
 
-    resource::image::layout_transition(&attachment_image_barriers[0],
+    resource::image::layout_transition(attachment_image_barriers[0],
                                        renderer::attachment_image.color, VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
 
-    resource::image::layout_transition(&attachment_image_barriers[1],
+    resource::image::layout_transition(attachment_image_barriers[1],
                                        renderer::attachment_image.mraos, VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
 
 
-    resource::image::layout_transition(&attachment_image_barriers[2],
+    resource::image::layout_transition(attachment_image_barriers[2],
                                        renderer::attachment_image.material, VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
 
-    resource::image::layout_transition(&attachment_image_barriers[3],
+    resource::image::layout_transition(attachment_image_barriers[3],
                                        renderer::attachment_image.normal, VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
 
-    resource::image::layout_transition(&attachment_image_barriers[4],
+    resource::image::layout_transition(attachment_image_barriers[4],
                                        renderer::attachment_image.interaction, VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
 
 
-    resource::image::layout_transition(&attachment_image_barriers[5],
+    resource::image::layout_transition(attachment_image_barriers[5],
                                        renderer::attachment_image.depth, VK_IMAGE_ASPECT_DEPTH_BIT,
                                        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
@@ -243,37 +245,37 @@ static void post_process_pass(renderer::frame_t *frame)
     layout_transition_barrier_dependency_info.imageMemoryBarrierCount = attachment_image_barrier_count;
     layout_transition_barrier_dependency_info.pImageMemoryBarriers = attachment_image_barriers;
 
-    resource::image::layout_transition(&attachment_image_barriers[0],
+    resource::image::layout_transition(attachment_image_barriers[0],
                                        renderer::swapchain_image_array[frame->acquired_swapchain_image_idx], VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, 0,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
 
-    resource::image::layout_transition(&attachment_image_barriers[1],
+    resource::image::layout_transition(attachment_image_barriers[1],
                                        renderer::attachment_image.color, VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
                                        VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
 
-    resource::image::layout_transition(&attachment_image_barriers[2],
+    resource::image::layout_transition(attachment_image_barriers[2],
                                        renderer::attachment_image.mraos, VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
                                        VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
 
-    resource::image::layout_transition(&attachment_image_barriers[3],
+    resource::image::layout_transition(attachment_image_barriers[3],
                                        renderer::attachment_image.material, VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
                                        VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
 
-    resource::image::layout_transition(&attachment_image_barriers[4],
+    resource::image::layout_transition(attachment_image_barriers[4],
                                        renderer::attachment_image.normal, VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
                                        VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
 
-    resource::image::layout_transition(&attachment_image_barriers[5],
+    resource::image::layout_transition(attachment_image_barriers[5],
                                        renderer::attachment_image.depth, VK_IMAGE_ASPECT_DEPTH_BIT,
                                        VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
@@ -331,17 +333,17 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     const auto gpu_transfer_work = frame->gpu_transfer_work;
 
 
-    math::vector4_t global_light_direction = {-0.57735f, -0.57735f, 0.57735f, 0.0f};
+
     math::quaternion_t camera_rotation;
     f32 camera_near_z = 0.1f;
     f32 camera_far_z = 1000.0f;
     math::vector4_t camera_position = {0.0f, 4.0f, 2.0f, 0.0f};
-    math::quaternion::from_euler(&camera_rotation, 0, 0, 0);
+    camera_rotation = math::quaternion::from_euler(0, 0, 0);
     //math::vector4_t camera_position = {15.0f, 20.0f, 15.0f, 0.0f};
     //math::quaternion::from_euler(&camera_rotation, math::degree_to_radian(-39.23f), math::degree_to_radian(45.0f), 0.0f);
 
-    const auto frame_data_uniform = resource::gpu_transfer_work::memory_pointer<resource::shader::frame_uniform_t>(gpu_transfer_work);
-    const auto frame_data_uniform_src_offset = resource::gpu_transfer_work::memory_offset(gpu_transfer_work);
+    const auto frame_data_uniform = resource::gpu_transfer_work::memory_pointer<resource::shader::frame_uniform_t>(*gpu_transfer_work);
+    const auto frame_data_uniform_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
 
 
     frame_data_uniform->camera_position = camera_position;
@@ -352,13 +354,10 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     frame_data_uniform->camera_near_z = camera_near_z;
     frame_data_uniform->camera_far_z = camera_far_z;
 
-    math::matrix4x4::identity(&frame_data_uniform->projection);
-    math::matrix4x4::identity(&frame_data_uniform->view);
-    math::matrix4x4::identity(&frame_data_uniform->inverse_projection);
-    math::matrix4x4::perspective(&frame_data_uniform->projection, (f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
-    math::matrix4x4::inverse_perspective(&frame_data_uniform->inverse_projection, (f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
-    math::matrix4x4::look_at(&frame_data_uniform->view, &camera_position, &camera_rotation);
-    math::matrix4x4::multiply(&frame_data_uniform->view_projection, &frame_data_uniform->projection, &frame_data_uniform->view);
+    frame_data_uniform->projection = math::matrix4x4::perspective((f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
+    frame_data_uniform->inverse_projection = math::matrix4x4::inverse_perspective((f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
+    frame_data_uniform->view = math::matrix4x4::look_at(camera_position, camera_rotation);
+    frame_data_uniform->view_projection = math::matrix4x4::multiply(frame_data_uniform->projection, frame_data_uniform->view);
 
 
     resource::gpu_transfer_work_t::cmd_t transfer_cmd = {};
@@ -368,11 +367,11 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     transfer_cmd.buffer.src_size = sizeof(resource::shader::frame_uniform_t);
     transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
     transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_UNIFORM_READ_BIT;
-    resource::gpu_transfer_work::send_buffer_cmd(gpu_transfer_work, &transfer_cmd);
+    resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
-    const auto mesh_instance = resource::gpu_transfer_work::memory_pointer<resource::shader::mesh_instance_t>(gpu_transfer_work);
-    const auto mesh_instance_src_offset = resource::gpu_transfer_work::memory_offset(gpu_transfer_work);
+    const auto mesh_instance = resource::gpu_transfer_work::memory_pointer<resource::shader::mesh_instance_t>(*gpu_transfer_work);
+    const auto mesh_instance_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
     const u32 mesh_instance_count = 3;
 
     math::matrix4x4_t m;
@@ -380,10 +379,10 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
 
     static float rr = 0.0f;
     rr += 0.0015f;
-    math::quaternion::from_euler(&q, 0.0f, rr, 0.0f);
+    q = math::quaternion::from_euler(0.0f, rr, 0.0f);
 
 
-    math::matrix4x4::world_transform(&m, 0.0f, 0.0f, 0.0f, 0.5f, &q);
+    m = math::matrix4x4::world_transform(0.0f, 0.0f, 0.0f, 0.5, q);
 
 
     mesh_instance[0].packed0.x = m.columns[0].x;
@@ -419,7 +418,7 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     mesh_instance[2].material_idx = clothes_material->descriptor_index;
 
 
-    math::matrix4x4::world_transform(&m, 0.0f, 8.1184f / 2.0f, -0.023793f / 2.0f, 0.5f, &q);
+    m = math::matrix4x4::world_transform(0.0f, 8.1184f / 2.0f, -0.023793f / 2.0f, 0.5f, q);
     mesh_instance[1].packed0.x = m.columns[0].x;
     mesh_instance[1].packed0.y = m.columns[1].x;
     mesh_instance[1].packed0.z = m.columns[2].x;
@@ -440,11 +439,11 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     transfer_cmd.buffer.src_size = sizeof(resource::shader::mesh_instance_t) * mesh_instance_count;
     transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
     transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
-    resource::gpu_transfer_work::send_buffer_cmd(gpu_transfer_work, &transfer_cmd);
+    resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
-    const auto mesh_indirect_draw_cmd = resource::gpu_transfer_work::memory_pointer<resource::shader::mesh_indirect_draw_cmd_t>(gpu_transfer_work);
-    const auto mesh_indirect_draw_cmd_src_offset = resource::gpu_transfer_work::memory_offset(gpu_transfer_work);
+    const auto mesh_indirect_draw_cmd = resource::gpu_transfer_work::memory_pointer<resource::shader::mesh_indirect_draw_cmd_t>(*gpu_transfer_work);
+    const auto mesh_indirect_draw_cmd_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
     const u32 mesh_indirect_draw_cmd_count = 3;
 
 
@@ -470,11 +469,11 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     transfer_cmd.buffer.src_size = sizeof(resource::shader::mesh_indirect_draw_cmd_t) * mesh_indirect_draw_cmd_count;
     transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
     transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
-    resource::gpu_transfer_work::send_buffer_cmd(gpu_transfer_work, &transfer_cmd);
+    resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
-    const auto mesh_indirect_draw_cmd_data = resource::gpu_transfer_work::memory_pointer<resource::shader::mesh_indirect_draw_cmd_data_t>(gpu_transfer_work);
-    const auto mesh_indirect_draw_cmd_data_src_offset = resource::gpu_transfer_work::memory_offset(gpu_transfer_work);
+    const auto mesh_indirect_draw_cmd_data = resource::gpu_transfer_work::memory_pointer<resource::shader::mesh_indirect_draw_cmd_data_t>(*gpu_transfer_work);
+    const auto mesh_indirect_draw_cmd_data_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
     const u32 mesh_indirect_draw_cmd_data_count = 3;
 
     mesh_indirect_draw_cmd_data[0].initial_instance_count = 1;
@@ -487,7 +486,39 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     transfer_cmd.buffer.src_size = sizeof(resource::shader::mesh_indirect_draw_cmd_data_t) * mesh_indirect_draw_cmd_data_count;
     transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
     transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
-    resource::gpu_transfer_work::send_buffer_cmd(gpu_transfer_work, &transfer_cmd);
+    resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
+
+
+
+    const u32 light_count = 1;
+
+    const auto light_preparation_data = resource::gpu_transfer_work::memory_pointer<resource::shader::light_preparation_data_t>(*gpu_transfer_work);
+    const auto light_preparation_data_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
+
+    light_preparation_data[0].direction_ws = {-0.57735f, -0.57735f, 0.57735f};
+
+    transfer_cmd.buffer.dst = frame->data_buffer;
+    transfer_cmd.buffer.dst_offset = frame->data_offset.light_preparation_data;
+    transfer_cmd.buffer.src_offset = light_preparation_data_src_offset;
+    transfer_cmd.buffer.src_size = sizeof(resource::shader::light_preparation_data_t) * light_count;
+    transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+    transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
+    resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
+
+
+    const auto light = resource::gpu_transfer_work::memory_pointer<resource::shader::light_t>(*gpu_transfer_work);
+    const auto light_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
+
+    light[0].type = resource::shader::light_type_e::directional;
+    light[0].color = math::linear_color::from_srgb(255, 255, 255);
+
+    transfer_cmd.buffer.dst = frame->data_buffer;
+    transfer_cmd.buffer.dst_offset = frame->data_offset.lights;
+    transfer_cmd.buffer.src_offset = light_src_offset;
+    transfer_cmd.buffer.src_size = sizeof(resource::shader::light_t) * light_count;
+    transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+    transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
+    resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 }
 
 
@@ -495,10 +526,10 @@ static void transfer_frame_data(renderer::frame_t *frame)
 {
     const auto gpu_transfer_work = frame->gpu_transfer_work;
 
-    resource::gpu_transfer_work::begin(gpu_transfer_work);
+    resource::gpu_transfer_work::begin(*gpu_transfer_work);
     readback_interaction_buffer(frame);
     transfer_frame_uniform(frame);
-    resource::gpu_transfer_work::submit(gpu_transfer_work, nullptr, true);
+    resource::gpu_transfer_work::submit(*gpu_transfer_work, nullptr, true);
 }
 
 
@@ -531,7 +562,7 @@ static void submit_draw_commands(renderer::frame_t *frame)
     layout_transition_barrier_dependency_info.imageMemoryBarrierCount = attachment_image_barrier_count;
     layout_transition_barrier_dependency_info.pImageMemoryBarriers = attachment_image_barriers;
 
-    resource::image::layout_transition(&attachment_image_barriers[0],
+    resource::image::layout_transition(attachment_image_barriers[0],
                                        renderer::swapchain_image_array[frame->acquired_swapchain_image_idx], VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
@@ -672,7 +703,7 @@ static void readback_interaction_buffer(renderer::frame_t *frame)
     layout_transition_barrier_dependency_info.imageMemoryBarrierCount = attachment_image_barrier_count;
     layout_transition_barrier_dependency_info.pImageMemoryBarriers = attachment_image_barriers;
 
-    resource::image::layout_transition(&attachment_image_barriers[0],
+    resource::image::layout_transition(attachment_image_barriers[0],
                                        renderer::attachment_image.interaction, VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
@@ -692,7 +723,7 @@ static void readback_interaction_buffer(renderer::frame_t *frame)
     transfer_cmd.attachment_readback.src_size = sizeof(u32);
     transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_HOST_BIT;
     transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_HOST_READ_BIT;
-    resource::gpu_transfer_work::read_attachment_cmd(gpu_transfer_work, &transfer_cmd);
+    resource::gpu_transfer_work::read_attachment_cmd(*gpu_transfer_work, transfer_cmd);
 }
 
 
@@ -712,7 +743,7 @@ static void begin_compute_commands(renderer::frame_t *frame)
 }
 
 
-static void cull_mesh_pass(renderer::frame_t *frame)
+static void cull_meshes(renderer::frame_t *frame)
 {
     const auto cmd = frame->compute_cmd_buffer;
 
@@ -720,10 +751,10 @@ static void cull_mesh_pass(renderer::frame_t *frame)
     cull_mesh_push_constant.instance_count = 3;
     cull_mesh_push_constant.indirect_draw_cmd_count = 3;
 
-    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.compute.handle);
-    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.compute.layout, 0, resource::pipeline_layout::cull_mesh::descriptor_count, frame->descriptor_set.cull_mesh_array, 0, nullptr);
-    vulkan::vkCmdPushConstants(cmd, frame->pipeline.compute.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(cull_mesh_push_constant), &cull_mesh_push_constant);
-    vulkan::vkCmdDispatch(cmd, (cull_mesh_push_constant.indirect_draw_cmd_count + frame->pipeline.compute.wave_size - 1) / frame->pipeline.compute.wave_size, 1, 1);
+    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.cull_mesh.handle);
+    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.cull_mesh.layout, 0, resource::pipeline_layout::cull_mesh::descriptor_count, frame->descriptor_set.cull_mesh_array, 0, nullptr);
+    vulkan::vkCmdPushConstants(cmd, frame->pipeline.cull_mesh.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(cull_mesh_push_constant), &cull_mesh_push_constant);
+    vulkan::vkCmdDispatch(cmd, (cull_mesh_push_constant.indirect_draw_cmd_count + frame->pipeline.compute_wave_size - 1) / frame->pipeline.compute_wave_size, 1, 1);
 
     VkBufferMemoryBarrier2 buffer_memory_barrier[2] = {};
     VkDependencyInfo barrier_dependency_info = {};
@@ -755,6 +786,21 @@ static void cull_mesh_pass(renderer::frame_t *frame)
     barrier_dependency_info.pBufferMemoryBarriers = buffer_memory_barrier;
 
     vulkan::vkCmdPipelineBarrier2(cmd, &barrier_dependency_info);
+}
+
+
+static void prepare_lights(renderer::frame_t *frame)
+{
+    const auto cmd = frame->compute_cmd_buffer;
+
+    resource::pipeline_layout::light_preparation::push_constant_t light_preparation_push_constant = {};
+    light_preparation_push_constant.light_count = 1;
+    light_preparation_push_constant.directional_light_count = 1;
+
+    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.handle);
+    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.layout, 0, resource::pipeline_layout::light_preparation::descriptor_count, frame->descriptor_set.light_preparation_array, 0, nullptr);
+    vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_preparation.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(light_preparation_push_constant), &light_preparation_push_constant);
+    vulkan::vkCmdDispatch(cmd, (light_preparation_push_constant.light_count + frame->pipeline.compute_wave_size - 1) / frame->pipeline.compute_wave_size, 1, 1);
 }
 
 

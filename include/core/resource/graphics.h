@@ -352,8 +352,8 @@ namespace resource
 // ==================================================
 namespace resource::mesh
 {
-    mesh_t *create(const setup_t *setup);
-    void destroy(mesh_t *mesh);
+    mesh_t *create(const setup_t &setup);
+    void destroy(mesh_t &mesh);
     mesh_t *find(u16 id);
 }
 
@@ -363,8 +363,8 @@ namespace resource::mesh
 // ==================================================
 namespace resource::material
 {
-    material_t *create(const setup_t *setup);
-    void destroy(material_t *material);
+    material_t *create(const setup_t &setup);
+    void destroy(material_t &material);
     material_t *find(u16 id);
 }
 
@@ -374,12 +374,12 @@ namespace resource::material
 // ==================================================
 namespace resource::buffer
 {
-    buffer_t *create(const setup_t *setup);
-    void destroy(buffer_t *buffer);
+    buffer_t *create(const setup_t &setup);
+    void destroy(buffer_t &buffer);
     buffer_t *find(u16 id);
 
-    b8 reserve_space(buffer_t *buffer, u32 size, u32 *offset);
-    void reset_to_offset(buffer_t *buffer, u32 offset);
+    b8 reserve_space(buffer_t &buffer, u32 size, u32 &offset);
+    void reset_to_offset(buffer_t &buffer, u32 offset);
 }
 
 
@@ -388,11 +388,11 @@ namespace resource::buffer
 // ==================================================
 namespace resource::image
 {
-    image_t *create(const setup_t *setup);
-    void destroy(image_t *image);
+    image_t *create(const setup_t &setup);
+    void destroy(image_t &image);
     image_t *find(u16 id);
 
-    void layout_transition(VkImageMemoryBarrier2 *o,
+    void layout_transition(VkImageMemoryBarrier2 &o,
                            VkImage image, VkImageAspectFlags aspect,
                            VkImageLayout old_layout, VkImageLayout new_layout,
                            VkPipelineStageFlags2 src_stage, VkAccessFlags2 src_access,
@@ -405,8 +405,8 @@ namespace resource::image
 // ==================================================
 namespace resource::image_sampler
 {
-    image_sampler_t *create(const setup_t *setup);
-    void destroy(image_sampler_t *image_sampler);
+    image_sampler_t *create(const setup_t &setup);
+    void destroy(image_sampler_t &image_sampler);
     image_sampler_t *find(u16 id);
 }
 
@@ -416,8 +416,8 @@ namespace resource::image_sampler
 // ==================================================
 namespace resource::shader
 {
-    shader_t *create(const setup_t *setup, const u32 *spirv_code);
-    void destroy(shader_t *shader);
+    shader_t *create(const setup_t &setup, const u32 *spirv_code);
+    void destroy(shader_t &shader);
     shader_t *find(u16 id);
     VkShaderModule find_module(u16 id);
 }
@@ -428,8 +428,8 @@ namespace resource::shader
 // ==================================================
 namespace resource::pipeline
 {
-    pipeline_t *create(const setup_t *setup, const VkShaderModule *shader_module_array);
-    void destroy(pipeline_t *pipeline);
+    pipeline_t *create(const setup_t &setup, const VkShaderModule *shader_module_array);
+    void destroy(pipeline_t &pipeline);
     pipeline_t *find(u16 id);
 }
 
@@ -442,30 +442,30 @@ namespace resource::gpu_transfer_work
     void initialize();
 
     gpu_transfer_work_t *book();
-    void unbook(gpu_transfer_work_t *work);
+    void unbook(gpu_transfer_work_t &work);
 
-    b8 begin(gpu_transfer_work_t *work);
-    b8 submit(gpu_transfer_work_t *work, VkSemaphore wait_for_semaphore, b8 signal_semaphore);
+    b8 begin(gpu_transfer_work_t &work);
+    b8 submit(gpu_transfer_work_t &work, VkSemaphore wait_for_semaphore, b8 signal_semaphore);
 
-    void send_buffer_cmd(gpu_transfer_work_t *work, const gpu_transfer_work_t::cmd_t *cmd);
-    void send_image_cmd(gpu_transfer_work_t *work, const gpu_transfer_work_t::cmd_t *cmd);
-    void read_attachment_cmd(gpu_transfer_work_t *work, const gpu_transfer_work_t::cmd_t *cmd);
+    void send_buffer_cmd(gpu_transfer_work_t &work, const gpu_transfer_work_t::cmd_t &cmd);
+    void send_image_cmd(gpu_transfer_work_t &work, const gpu_transfer_work_t::cmd_t &cmd);
+    void read_attachment_cmd(gpu_transfer_work_t &work, const gpu_transfer_work_t::cmd_t &cmd);
 
 
-    inline c8 *memory_pointer(const gpu_transfer_work_t *work)
+    inline c8 *memory_pointer(const gpu_transfer_work_t &work)
     {
-        return work->src_memory + work->used_memory;
+        return work.src_memory + work.used_memory;
     }
 
 
-    inline u32 memory_offset(const gpu_transfer_work_t *work)
+    inline u32 memory_offset(const gpu_transfer_work_t &work)
     {
-        return work->used_memory;
+        return work.used_memory;
     }
 
 
     template<typename T>
-    T *memory_pointer(const gpu_transfer_work_t *work)
+    T *memory_pointer(const gpu_transfer_work_t &work)
     {
         return (T *) memory_pointer(work);
     }

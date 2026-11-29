@@ -99,23 +99,38 @@ namespace resource
 
 
         // ==================================================
-        // light instance
+        // light
         // ==================================================
-        struct light_instance_t
+        enum class light_type_e : u32
+        {
+            directional = 1,
+            point = 2,
+            spot = 3
+        };
+
+        struct light_t
         {
             math::vector3_t position_vs;
             f32 radius_sq;
             math::vector3_t direction_vs;
             f32 inverse_radius_sq;
-            math::vector3_t color;
-            f32 intensity;
+            union
+            {
+                math::vector4_t packed0;
+                struct
+                {
+                    math::vector3_t color;
+                    f32 intensity;
+                };
+            };
             f32 angle_scale;
             f32 angle_offset;
-            u32 type;
+            light_type_e type;
             u32 shadow_idx;
         };
 
-        static_assert(sizeof(light_instance_t) % 16 == 0);
+        static_assert(sizeof(light_t) % 16 == 0);
+        static_assert(sizeof(light_t::type) == 4);
 
 
         // ==================================================

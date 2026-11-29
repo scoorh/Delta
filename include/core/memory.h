@@ -98,22 +98,22 @@ namespace memory
 // ==================================================
 namespace memory::array
 {
-    b8 initialize(array_t *p, u32 data_stride, u32 container_size, PFN_allocate_function allocate_function);
+    b8 initialize(array_t &p, u32 data_stride, u32 container_size, PFN_allocate_function allocate_function);
 
-    void *allocate(array_t *p);
-    void free(array_t* p, u32 idx);
-    void *find(const array_t *p, u32 idx);
+    void *allocate(array_t &p);
+    void free(array_t& p, u32 idx);
+    void *find(const array_t &p, u32 idx);
 
 
     template<typename T>
-    T *allocate(array_t* p)
+    T *allocate(array_t& p)
     {
         return (T *) allocate(p);
     }
 
 
     template<typename T>
-    T *find(const array_t *p, const u32 idx)
+    T *find(const array_t &p, const u32 idx)
     {
         return (T *) find(p, idx);
     }
@@ -125,9 +125,9 @@ namespace memory::array
 // ==================================================
 namespace memory::gpu_block
 {
-    b8 initialize(gpu_block_t *p, u32 size, u32 type);
+    b8 initialize(gpu_block_t &p, u32 size, u32 type);
 
-    b8 allocate(gpu_block_t *p, u32 size, u32 type, u32 alignment, allocation_t *allocation);
+    b8 allocate(gpu_block_t &p, u32 size, u32 type, u32 alignment, allocation_t &allocation);
 }
 
 
@@ -136,38 +136,38 @@ namespace memory::gpu_block
 // ==================================================
 namespace memory::resource_pool
 {
-    b8 initialize(resource_pool_t *p, u32 data_stride, u32 container_size, PFN_allocate_function allocate_function);
-    b8 initialize(resource_pool_id16_t *p, u32 data_stride, u32 container_size, PFN_allocate_function allocate_function);
+    b8 initialize(resource_pool_t &p, u32 data_stride, u32 container_size, PFN_allocate_function allocate_function);
+    b8 initialize(resource_pool_id16_t &p, u32 data_stride, u32 container_size, PFN_allocate_function allocate_function);
 
-    void *allocate(resource_pool_t *p);
-    void *allocate(resource_pool_id16_t *p, u16 id);
+    void *allocate(resource_pool_t &p);
+    void *allocate(resource_pool_id16_t &p, u16 id);
 
 
     template<typename T>
-    T *allocate(resource_pool_t *p)
+    T *allocate(resource_pool_t &p)
     {
         return (T *) allocate(p);
     }
 
 
     template<typename T>
-    T *allocate(resource_pool_id16_t *p, const u16 id)
+    T *allocate(resource_pool_id16_t &p, const u16 id)
     {
         return (T *) allocate(p, id);
     }
 
 
-    void free(resource_pool_t *p, void *ptr);
-    void free(resource_pool_id16_t *p, void *ptr);
+    void free(resource_pool_t &p, void *ptr);
+    void free(resource_pool_id16_t &p, void *ptr);
 
-    u32 get_index(const resource_pool_t *p, const void *ptr);
-    u32 get_index(const resource_pool_id16_t *p, const void *ptr);
+    u32 get_index(const resource_pool_t &p, const void *ptr);
+    u32 get_index(const resource_pool_id16_t &p, const void *ptr);
 
-    void *find(const resource_pool_id16_t *p, u16 id);
+    void *find(const resource_pool_id16_t &p, u16 id);
 
 
     template<typename T>
-    T *find(const resource_pool_id16_t *p, const u16 id)
+    T *find(const resource_pool_id16_t &p, const u16 id)
     {
         return (T *) find(p, id);
     }
@@ -179,11 +179,11 @@ namespace memory::resource_pool
 // ==================================================
 namespace memory::linear_block
 {
-    b8 initialize(linear_block_t *ptr, u32 size, PFN_allocate_function allocate_function);
+    b8 initialize(linear_block_t &ptr, u32 size, PFN_allocate_function allocate_function);
 
-    void *allocate(linear_block_t *ptr, u32 size);
-    void free(linear_block_t *ptr, u32 size);
-    void reset(linear_block_t *ptr);
+    void *allocate(linear_block_t &ptr, u32 size);
+    void free(linear_block_t &ptr, u32 size);
+    void reset(linear_block_t &ptr);
 }
 
 
@@ -207,9 +207,9 @@ namespace memory
 {
     void initialize();
 
-    b8 allocate_from_gpu(const VkMemoryRequirements *requirements, allocation_t *allocation, b8 gpu_local_memory);
+    b8 allocate_from_gpu(const VkMemoryRequirements &requirements, allocation_t &allocation, b8 gpu_local_memory);
 
-    void free(const allocation_t *allocation);
+    void free(const allocation_t &allocation);
 
     void *allocate_from_heap(u32 size);
     void *allocate_from_temporary_block_1(u32 size);

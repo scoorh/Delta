@@ -6,35 +6,35 @@ static VkDeviceMemory create_handle(u32 size, u32 type);
 
 namespace memory::gpu_block
 {
-    b8 initialize(gpu_block_t *p, const u32 size, const u32 type)
+    b8 initialize(gpu_block_t &p, const u32 size, const u32 type)
     {
-        p->size = size;
-        p->used = 0;
-        p->type = type;
-        p->block = create_handle(size, type);
+        p.size = size;
+        p.used = 0;
+        p.type = type;
+        p.block = create_handle(size, type);
 
-        return p->block != nullptr;
+        return p.block != nullptr;
     }
 
 
-    b8 allocate(gpu_block_t* p, const u32 size, const u32 type, const u32 alignment, allocation_t* allocation)
+    b8 allocate(gpu_block_t& p, const u32 size, const u32 type, const u32 alignment, allocation_t& allocation)
     {
-        const u32 alignment_padding = padding_for_alignment(p->used, alignment);
+        const u32 alignment_padding = padding_for_alignment(p.used, alignment);
 
-        if (p->type != type ||
-            p->used + alignment_padding + size > p->size)
+        if (p.type != type ||
+            p.used + alignment_padding + size > p.size)
         {
-            allocation->gpu_block = nullptr;
+            allocation.gpu_block = nullptr;
             return false;
         }
 
-        allocation->gpu_block = p->block;
-        allocation->size = size;
-        allocation->offset = p->used + alignment_padding;
-        allocation->alignment_padding = alignment_padding;
-        allocation->type = type;
+        allocation.gpu_block = p.block;
+        allocation.size = size;
+        allocation.offset = p.used + alignment_padding;
+        allocation.alignment_padding = alignment_padding;
+        allocation.type = type;
 
-        p->used += alignment_padding + size;
+        p.used += alignment_padding + size;
 
         return true;
     }

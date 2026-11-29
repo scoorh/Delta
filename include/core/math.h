@@ -133,7 +133,16 @@ namespace math
 // ==================================================
 namespace math::quaternion
 {
-    void from_euler(quaternion_t *o, f32 pitch, f32 yaw, f32 roll);
+    quaternion_t from_euler(f32 pitch, f32 yaw, f32 roll);
+}
+
+
+// ==================================================
+// linear color functions
+// ==================================================
+namespace math::linear_color
+{
+    vector3_t from_srgb(u8 r, u8 g, u8 b);
 }
 
 
@@ -142,21 +151,21 @@ namespace math::quaternion
 // ==================================================
 namespace math::vector4
 {
-    void zero(vector4_t* o);
+    vector4_t zero();
 
-    f32 dot(vector4_t *a, vector4_t *b);
-    void cross(vector4_t* o, vector4_t *a, vector4_t *b);
+    f32 dot(const vector4_t &a, const vector4_t &b);
+    vector4_t cross(const vector4_t &a, const vector4_t &b);
 
-    void normalize(vector4_t* o, vector4_t *a);
+    vector4_t normalize(const vector4_t &a);
 
-    void add(vector4_t* o, const vector4_t *a, const vector4_t *b);
-    void add(vector4_t* o, const vector4_t *a, f32 v);
+    vector4_t add(const vector4_t &a, const vector4_t &b);
+    vector4_t add(const vector4_t &a, f32 v);
 
-    void subtract(vector4_t* o, const vector4_t *a, const vector4_t *b);
-    void subtract(vector4_t* o, const vector4_t *a, f32 v);
+    vector4_t subtract(const vector4_t &a, const vector4_t &b);
+    vector4_t subtract(const vector4_t &a, f32 v);
 
-    void multiply(vector4_t* o, const vector4_t *a, const vector4_t *b);
-    void multiply(vector4_t* o, const vector4_t *a, f32 v);
+    vector4_t multiply(const vector4_t &a, const vector4_t &b);
+    vector4_t multiply(const vector4_t &a, f32 v);
 }
 
 
@@ -165,22 +174,22 @@ namespace math::vector4
 // ==================================================
 namespace math::matrix4x4
 {
-    void zero(matrix4x4_t* o);
-    void identity(matrix4x4_t* o);
+    matrix4x4_t zero();
+    matrix4x4_t identity();
 
-    void translation(matrix4x4_t *o, f32 x, f32 y, f32 z);
-    void scaling(matrix4x4_t *o, f32 uniform_s);
-    void rotation(matrix4x4_t *o, const quaternion_t *q);
-    void world_transform(matrix4x4_t *o, f32 tx, f32 ty, f32 tz, f32 uniform_s, const quaternion_t *q);
+    matrix4x4_t translation(f32 x, f32 y, f32 z);
+    matrix4x4_t scaling(f32 uniform_s);
+    matrix4x4_t rotation(const quaternion_t &q);
+    matrix4x4_t world_transform(f32 tx, f32 ty, f32 tz, f32 uniform_s, const quaternion_t &q);
 
-    void perspective(matrix4x4_t *o, f32 aspect_ratio, f32 field_of_view, f32 near_z);
-    void inverse_perspective(matrix4x4_t *o, f32 aspect_ratio, f32 field_of_view, f32 near_z);
+    matrix4x4_t perspective(f32 aspect_ratio, f32 field_of_view, f32 near_z);
+    matrix4x4_t inverse_perspective(f32 aspect_ratio, f32 field_of_view, f32 near_z);
 
-    void look_at(matrix4x4_t *o, f32 ex, f32 ey, f32 ez, f32 tx, f32 ty, f32 tz, f32 ux, f32 uy, f32);
-    void look_at(matrix4x4_t *o, const vector4_t *from, const quaternion_t *q);
-    void look_at(matrix4x4_t *o, f32 ex, f32 ey, f32 ez, const quaternion_t *q);
+    matrix4x4_t look_at(f32 ex, f32 ey, f32 ez, f32 tx, f32 ty, f32 tz, f32 ux, f32 uy, f32);
+    matrix4x4_t look_at(const vector4_t &from, const quaternion_t &q);
+    matrix4x4_t look_at(f32 ex, f32 ey, f32 ez, const quaternion_t &q);
 
-    void multiply(matrix4x4_t *o, const matrix4x4_t *a, const matrix4x4_t *b);
+    matrix4x4_t multiply(const matrix4x4_t &a, const matrix4x4_t &b);
 }
 
 

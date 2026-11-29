@@ -95,6 +95,8 @@ namespace renderer
 
         struct
         {
+            u32 compute_wave_size;
+
             struct
             {
                 VkPipeline handle;
@@ -106,8 +108,7 @@ namespace renderer
             {
                 VkPipeline handle;
                 VkPipelineLayout layout;
-                u32 wave_size;
-            } compute;
+            } cull_mesh;
 
             struct
             {

@@ -7,153 +7,153 @@ static void invalidate_pool_id(c8 *id, u32 container_size, u32 id_stride);
 
 namespace memory::resource_pool
 {
-    b8 initialize(resource_pool_t *p, const u32 data_stride, const u32 container_size, const PFN_allocate_function allocate_function)
+    b8 initialize(resource_pool_t &p, const u32 data_stride, const u32 container_size, const PFN_allocate_function allocate_function)
     {
         assert(container_size % 32 == 0);
 
-        p->size = container_size;
-        p->data_stride = data_stride;
-        p->used = 0;
-        p->max_used = 0;
-        p->data = (c8 *) allocate_function(data_stride * container_size);
-        p->next_free = p->data;
+        p.size = container_size;
+        p.data_stride = data_stride;
+        p.used = 0;
+        p.max_used = 0;
+        p.data = (c8 *) allocate_function(data_stride * container_size);
+        p.next_free = p.data;
 
-        invalidate_pool_data(p->data, container_size, data_stride);
+        invalidate_pool_data(p.data, container_size, data_stride);
 
-        return nullptr != p->data;
+        return nullptr != p.data;
     }
 
 
-    b8 initialize(resource_pool_id16_t *p, const u32 data_stride, const u32 container_size, const PFN_allocate_function allocate_function)
+    b8 initialize(resource_pool_id16_t &p, const u32 data_stride, const u32 container_size, const PFN_allocate_function allocate_function)
     {
         assert(container_size % 32 == 0);
 
-        if (!initialize(&p->_, data_stride, container_size, allocate_function))
+        if (!initialize(p._, data_stride, container_size, allocate_function))
         {
             return false;
         }
 
-        p->id = (u16 *) allocate_function(sizeof(u16) * container_size);
-        if (!p->id)
+        p.id = (u16 *) allocate_function(sizeof(u16) * container_size);
+        if (!p.id)
         {
             return false;
         }
 
-        invalidate_pool_id((c8 *) p->id, container_size, sizeof(u16));
+        invalidate_pool_id((c8 *) p.id, container_size, sizeof(u16));
 
         return true;
     }
 
 
-    void *allocate(resource_pool_t *p)
+    void *allocate(resource_pool_t &p)
     {
-        if (p->next_free == nullptr)
+        if (p.next_free == nullptr)
         {
             return nullptr;
         }
 
-        ++p->used;
-        if (p->used > p->max_used)
+        ++p.used;
+        if (p.used > p.max_used)
         {
-            p->max_used = p->used;
+            p.max_used = p.used;
         }
 
-        c8 *r = p->next_free;
+        c8 *r = p.next_free;
 
-        if (p->used < p->size)
+        if (p.used < p.size)
         {
-            p->next_free = p->data + (p->data_stride * (*((u32 *) r)));
+            p.next_free = p.data + (p.data_stride * (*((u32 *) r)));
         }
         else
         {
-            p->next_free = nullptr;
+            p.next_free = nullptr;
         }
 
         return r;
     }
 
 
-    void *allocate(resource_pool_id16_t *p, const u16 id)
+    void *allocate(resource_pool_id16_t &p, const u16 id)
     {
-        const auto r = allocate(&p->_);
+        const auto r = allocate(p._);
         if (r)
         {
             const u32 idx = get_index(p, r);
-            p->id[idx] = id;
+            p.id[idx] = id;
         }
         return r;
     }
 
 
-    void free(resource_pool_t *p, void *ptr)
+    void free(resource_pool_t &p, void *ptr)
     {
-        if ((c8 *) ptr < p->data || (c8 *) ptr >= p->data + (p->size * p->data_stride))
+        if ((c8 *) ptr < p.data || (c8 *) ptr >= p.data + (p.size * p.data_stride))
         {
             return;
         }
 
-        --p->used;
+        --p.used;
 
-        if (p->next_free != nullptr)
+        if (p.next_free != nullptr)
         {
-            *(u32 *) ptr = (u32) ((p->next_free - p->data) / p->data_stride);
-            p->next_free = (c8 *) ptr;
+            *(u32 *) ptr = (u32) ((p.next_free - p.data) / p.data_stride);
+            p.next_free = (c8 *) ptr;
         }
         else
         {
-            *(u32 *) ptr = p->size;
-            p->next_free = (c8 *) ptr;
+            *(u32 *) ptr = p.size;
+            p.next_free = (c8 *) ptr;
         }
     }
 
 
-    void free(resource_pool_id16_t *p, void *ptr)
+    void free(resource_pool_id16_t &p, void *ptr)
     {
-        if ((c8 *) ptr < p->_.data || (c8 *) ptr >= p->_.data + (p->_.size * p->_.data_stride))
+        if ((c8 *) ptr < p._.data || (c8 *) ptr >= p._.data + (p._.size * p._.data_stride))
         {
             return;
         }
         const u32 idx = get_index(p, ptr);
-        p->id[idx] = 0xffff;
-        free(&p->_, ptr);
+        p.id[idx] = 0xffff;
+        free(p._, ptr);
     }
 
 
-    u32 get_index(const resource_pool_t *p, const void *ptr)
+    u32 get_index(const resource_pool_t &p, const void *ptr)
     {
-        return (u32) (((c8 *) ptr - p->data) / p->data_stride);
+        return (u32) (((c8 *) ptr - p.data) / p.data_stride);
     }
 
 
-    u32 get_index(const resource_pool_id16_t *p, const void *ptr)
+    u32 get_index(const resource_pool_id16_t &p, const void *ptr)
     {
-        return get_index(&p->_, ptr);
+        return get_index(p._, ptr);
     }
 
 
-    void *find(const resource_pool_id16_t *p, const u16 id)
+    void *find(const resource_pool_id16_t &p, const u16 id)
     {
         const __m256i target = _mm256_set1_epi16(id);
 
         u32 i = 0;
-        for (; i + 16 <= p->_.max_used; i += 16)
+        for (; i + 16 <= p._.max_used; i += 16)
         {
-            const __m256i v = _mm256_loadu_si256((const __m256i *) (p->id + i));
+            const __m256i v = _mm256_loadu_si256((const __m256i *) (p.id + i));
             const __m256i cmp = _mm256_cmpeq_epi16(v, target);
 
             const auto mask = (u32) _mm256_movemask_epi8(cmp);
 
             if (mask)
             {
-                return &p->_.data[(i + (__builtin_ctz(mask) >> 1)) * p->_.data_stride];
+                return &p._.data[(i + (__builtin_ctz(mask) >> 1)) * p._.data_stride];
             }
         }
 
-        for (; i < p->_.max_used; ++i)
+        for (; i < p._.max_used; ++i)
         {
-            if (p->id[i] == id)
+            if (p.id[i] == id)
             {
-                return p->_.data + (i * p->_.data_stride);
+                return p._.data + (i * p._.data_stride);
             }
         }
 

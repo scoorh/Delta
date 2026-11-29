@@ -53,9 +53,10 @@ namespace renderer
             frame->gpu_transfer_work->booked = true;
             frame->gpu_transfer_completed = frame->gpu_transfer_work->transfer_completed;
 
-            frame->pipeline.compute.handle = cull_mesh_pipeline->handle;
-            frame->pipeline.compute.layout = cull_mesh_pipeline->layout;
-            frame->pipeline.compute.wave_size = 32;
+            frame->pipeline.compute_wave_size = 32;
+
+            frame->pipeline.cull_mesh.handle = cull_mesh_pipeline->handle;
+            frame->pipeline.cull_mesh.layout = cull_mesh_pipeline->layout;
 
             frame->pipeline.light_preparation.handle = light_preparation_pipeline->handle;
             frame->pipeline.light_preparation.layout = light_preparation_pipeline->layout;
@@ -342,7 +343,7 @@ static void create_data_buffer(renderer::frame_t* frame, const u8 frame_idx)
     buffer_setup.usage = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     buffer_setup.gpu_local_memory = true;
 
-    const auto buffer = resource::buffer::create(&buffer_setup);
+    const auto buffer = resource::buffer::create(buffer_setup);
     if (buffer == nullptr)
     {
         logger::critical_error(logger::code::create_frame_data_buffer, 0);
@@ -356,7 +357,7 @@ static void create_data_buffer(renderer::frame_t* frame, const u8 frame_idx)
 
 static void update_descriptor_sets(renderer::frame_t* frame)
 {
-    constexpr uint32_t write_count = 10;
+    constexpr uint32_t write_count = 11;
     VkDescriptorBufferInfo descriptor_buffer_info[write_count] = {};
     VkWriteDescriptorSet descriptor_write[write_count] = {};
 
@@ -447,6 +448,15 @@ static void update_descriptor_sets(renderer::frame_t* frame)
     descriptor_buffer_info[d].range = settings::memory::frame_ui_instance_buffer_size;
     descriptor_write[d].dstSet = frame->descriptor_set.ui_data;
     descriptor_write[d].dstBinding = resource::descriptor_set_layout::ui_data::instances_ssbo_binding_idx;
+    descriptor_write[d].descriptorCount = 1;
+    descriptor_write[d].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    ++d;
+
+
+    descriptor_buffer_info[d].offset = frame->data_offset.light_preparation_data;
+    descriptor_buffer_info[d].range = settings::memory::frame_light_preparation_data_buffer_size;
+    descriptor_write[d].dstSet = frame->descriptor_set.light_preparation_data;
+    descriptor_write[d].dstBinding = resource::descriptor_set_layout::light_preparation::light_data_ssbo_binding_idx;
     descriptor_write[d].descriptorCount = 1;
     descriptor_write[d].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     ++d;

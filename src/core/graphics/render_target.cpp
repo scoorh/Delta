@@ -109,7 +109,7 @@ static void create_other_attachments()
     image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
     image_setup.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
 
-    image = resource::image::create(&image_setup);
+    image = resource::image::create(image_setup);
     if (nullptr == image)
     {
         logger::critical_error(logger::code::create_interaction_attachment_image, 0);
@@ -123,7 +123,7 @@ static void create_other_attachments()
     image_setup.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     image_setup.aspect = VK_IMAGE_ASPECT_DEPTH_BIT;
 
-    image = resource::image::create(&image_setup);
+    image = resource::image::create(image_setup);
     if (nullptr == image)
     {
         logger::critical_error(logger::code::create_depth_attachment_image, 0);
@@ -137,7 +137,7 @@ static void create_other_attachments()
     image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     image_setup.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
 
-    image = resource::image::create(&image_setup);
+    image = resource::image::create(image_setup);
     if (nullptr == image)
     {
         logger::critical_error(logger::code::create_normal_attachment_image, 0);
@@ -151,7 +151,7 @@ static void create_other_attachments()
     image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     image_setup.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
 
-    image = resource::image::create(&image_setup);
+    image = resource::image::create(image_setup);
     if (nullptr == image)
     {
         logger::critical_error(logger::code::create_color_attachment_image, 0);
@@ -165,7 +165,7 @@ static void create_other_attachments()
     image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     image_setup.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
 
-    image = resource::image::create(&image_setup);
+    image = resource::image::create(image_setup);
     if (nullptr == image)
     {
         logger::critical_error(logger::code::create_material_attachment_image, 0);
@@ -179,7 +179,7 @@ static void create_other_attachments()
     image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     image_setup.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
 
-    image = resource::image::create(&image_setup);
+    image = resource::image::create(image_setup);
     if (nullptr == image)
     {
         logger::critical_error(logger::code::create_mraos_attachment_image, 0);
