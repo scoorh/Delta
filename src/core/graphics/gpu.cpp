@@ -97,6 +97,8 @@ static void create_device_handle()
     features12.descriptorIndexing = VK_TRUE;
     features13.synchronization2 = VK_TRUE;
     features13.dynamicRendering = VK_TRUE;
+    features13.computeFullSubgroups = VK_TRUE;
+    features13.subgroupSizeControl = VK_TRUE;
 
 
     f32 priorities[1] = { 1.0f };
@@ -169,6 +171,7 @@ static void get_functions()
     vulkan::vkAcquireNextImageKHR = get_vulkan_device_function(vkAcquireNextImageKHR);
     vulkan::vkResetCommandPool = get_vulkan_device_function(vkResetCommandPool);
     vulkan::vkBeginCommandBuffer = get_vulkan_device_function(vkBeginCommandBuffer);
+    vulkan::vkCmdFillBuffer = get_vulkan_device_function(vkCmdFillBuffer);
     vulkan::vkCmdCopyBuffer2 = get_vulkan_device_function(vkCmdCopyBuffer2);
     vulkan::vkCmdCopyImageToBuffer = get_vulkan_device_function(vkCmdCopyImageToBuffer);
     vulkan::vkCmdPipelineBarrier2 = get_vulkan_device_function(vkCmdPipelineBarrier2);

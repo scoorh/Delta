@@ -19,9 +19,9 @@ struct light_preparation_t
 };
 
 
-#ifdef LIGHT_PREPARATION_SSBO_SET
-layout(std430, set = LIGHT_PREPARATION_SSBO_SET, binding = LIGHT_PREPARATION_SSBO_BINDING)
-buffer LIGHT_PREPARATION_SSBO_ACCESS light_preparationaration_ssbo_t
+#ifdef LIGHT_DATA_SSBO_SET
+layout(std430, set = LIGHT_DATA_SSBO_SET, binding = LIGHT_DATA_SSBO_BINDING)
+LIGHT_DATA_SSBO_ACCESS buffer light_preparationaration_ssbo_t
 {
     light_preparation_t light_preparation_data[];
 };
@@ -47,7 +47,7 @@ struct light_t
 
 
 layout(std430, set = LIGHT_SSBO_SET, binding = LIGHT_SSBO_BINDING)
-buffer LIGHT_SSBO_ACCESS light_ssbo_t
+LIGHT_SSBO_ACCESS buffer light_ssbo_t
 {
     light_t lights[];
 };

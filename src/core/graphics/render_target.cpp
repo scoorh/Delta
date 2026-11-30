@@ -96,7 +96,7 @@ static void create_swapchain_views()
 
 static void create_other_attachments()
 {
-    resource::image_t *image;
+    resource::image_t *color, *normal, *mraos, *material, *interaction, *depth;
     resource::image::setup_t image_setup = {};
 
     image_setup.gpu_local_memory = true;
@@ -104,32 +104,18 @@ static void create_other_attachments()
     image_setup.height = renderer::window_height;
 
 
-    image_setup.id = resource::interaction_attachment_image_id;
-    image_setup.format = gpu_info::format->interaction_attachment_image;
-    image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+    image_setup.id = resource::color_attachment_image_id;
+    image_setup.format = gpu_info::format->color_attachment_image;
+    image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     image_setup.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
 
-    image = resource::image::create(image_setup);
-    if (nullptr == image)
+    color = resource::image::create(image_setup);
+    if (nullptr == color)
     {
-        logger::critical_error(logger::code::create_interaction_attachment_image, 0);
+        logger::critical_error(logger::code::create_color_attachment_image, 0);
     }
-    renderer::attachment_image.interaction = image->handle;
-    renderer::attachment_image_view.interaction = image->view;
-
-
-    image_setup.id = resource::depth_attachment_image_id;
-    image_setup.format = gpu_info::format->depth_attachment_image;
-    image_setup.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-    image_setup.aspect = VK_IMAGE_ASPECT_DEPTH_BIT;
-
-    image = resource::image::create(image_setup);
-    if (nullptr == image)
-    {
-        logger::critical_error(logger::code::create_depth_attachment_image, 0);
-    }
-    renderer::attachment_image.depth = image->handle;
-    renderer::attachment_image_view.depth = image->view;
+    renderer::attachment_image.color = color->handle;
+    renderer::attachment_image_view.color = color->view;
 
 
     image_setup.id = resource::normal_attachment_image_id;
@@ -137,41 +123,13 @@ static void create_other_attachments()
     image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     image_setup.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
 
-    image = resource::image::create(image_setup);
-    if (nullptr == image)
+    normal = resource::image::create(image_setup);
+    if (nullptr == normal)
     {
         logger::critical_error(logger::code::create_normal_attachment_image, 0);
     }
-    renderer::attachment_image.normal = image->handle;
-    renderer::attachment_image_view.normal = image->view;
-
-
-    image_setup.id = resource::color_attachment_image_id;
-    image_setup.format = gpu_info::format->color_attachment_image;
-    image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-    image_setup.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
-
-    image = resource::image::create(image_setup);
-    if (nullptr == image)
-    {
-        logger::critical_error(logger::code::create_color_attachment_image, 0);
-    }
-    renderer::attachment_image.color = image->handle;
-    renderer::attachment_image_view.color = image->view;
-
-
-    image_setup.id = resource::material_attachment_image_id;
-    image_setup.format = gpu_info::format->material_attachment_image;
-    image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-    image_setup.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
-
-    image = resource::image::create(image_setup);
-    if (nullptr == image)
-    {
-        logger::critical_error(logger::code::create_material_attachment_image, 0);
-    }
-    renderer::attachment_image.material = image->handle;
-    renderer::attachment_image_view.material = image->view;
+    renderer::attachment_image.normal = normal->handle;
+    renderer::attachment_image_view.normal = normal->view;
 
 
     image_setup.id = resource::mraos_attachment_image_id;
@@ -179,11 +137,61 @@ static void create_other_attachments()
     image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     image_setup.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
 
-    image = resource::image::create(image_setup);
-    if (nullptr == image)
+    mraos = resource::image::create(image_setup);
+    if (nullptr == mraos)
     {
         logger::critical_error(logger::code::create_mraos_attachment_image, 0);
     }
-    renderer::attachment_image.mraos = image->handle;
-    renderer::attachment_image_view.mraos = image->view;
+    renderer::attachment_image.mraos = mraos->handle;
+    renderer::attachment_image_view.mraos = mraos->view;
+
+
+    image_setup.id = resource::material_attachment_image_id;
+    image_setup.format = gpu_info::format->material_attachment_image;
+    image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+    image_setup.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
+
+    material = resource::image::create(image_setup);
+    if (nullptr == material)
+    {
+        logger::critical_error(logger::code::create_material_attachment_image, 0);
+    }
+    renderer::attachment_image.material = material->handle;
+    renderer::attachment_image_view.material = material->view;
+
+
+    image_setup.id = resource::interaction_attachment_image_id;
+    image_setup.format = gpu_info::format->interaction_attachment_image;
+    image_setup.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+    image_setup.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
+
+    interaction = resource::image::create(image_setup);
+    if (nullptr == interaction)
+    {
+        logger::critical_error(logger::code::create_interaction_attachment_image, 0);
+    }
+    renderer::attachment_image.interaction = interaction->handle;
+    renderer::attachment_image_view.interaction = interaction->view;
+
+
+    image_setup.id = resource::depth_attachment_image_id;
+    image_setup.format = gpu_info::format->depth_attachment_image;
+    image_setup.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+    image_setup.aspect = VK_IMAGE_ASPECT_DEPTH_BIT;
+
+    depth = resource::image::create(image_setup);
+    if (nullptr == depth)
+    {
+        logger::critical_error(logger::code::create_depth_attachment_image, 0);
+    }
+    renderer::attachment_image.depth = depth->handle;
+    renderer::attachment_image_view.depth = depth->view;
+
+
+    assert(resource::shader::color_attachment_image_idx == color->descriptor_index);
+    assert(resource::shader::normal_attachment_image_idx == normal->descriptor_index);
+    assert(resource::shader::depth_attachment_image_idx == depth->descriptor_index);
+    assert(resource::shader::interaction_attachment_image_idx == interaction->descriptor_index);
+    assert(resource::shader::mraos_attachment_image_idx == mraos->descriptor_index);
+    assert(resource::shader::material_attachment_image_idx == material->descriptor_index);
 }

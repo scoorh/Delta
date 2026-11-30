@@ -9,6 +9,7 @@
 #include "type/frame_uniform.glsl"
 #include "type/material.glsl"
 #include "type/light.glsl"
+#include "type/light_culling.glsl"
 #include "type/image.glsl"
 
 
@@ -18,9 +19,6 @@ layout(push_constant) uniform PushConstant
 };
 
 
-layout(location = 0) out vec4 out_color_attachment;
-
-
 //vec2 outline_line_filter(ivec2 center_pixel, ivec2 image_size, uint center_material_idx);
 
 
@@ -28,19 +26,20 @@ void main()
 {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
 
-    float depth = texel_fetch(depth_attachment_image_idx(), pixel).r;
-
-    //vec3 hdr_color = texel_fetch(color_attachment_image_idx(), pixel).rgb;
-    //hdr_color *= exp2(hdr_exposure);
-    //vec3 ldr_color = aces_tonemap(hdr_color);
-
+    float depth = texel_fetch(depth_attachment_image_idx, pixel).r;
     if (depth == 0.0)
     {
-        //out_color_attachment = vec4(ldr_color, 1.0);
+        vec3 color = texel_fetch(color_attachment_image_idx, pixel).rgb;
+        set_color_attachment(vec4(color, 1.0));
         return;
     }
 
-    uint material_idx = utexel_fetch(material_attachment_image_idx(), pixel).r;
+
+    //vec3 hdr_color = texel_fetch(color_attachment_image_idx, pixel).rgb;
+    //hdr_color *= exp2(hdr_exposure);
+    //vec3 ldr_color = aces_tonemap(hdr_color);
+
+    uint material_idx = utexel_fetch(material_attachment_image_idx, pixel).r;
 
 
 /*
@@ -74,7 +73,7 @@ void main()
     out_color_attachment = vec4(direct + ambient, 1.0);
     */
 
-    out_color_attachment = vec4(texel_fetch(color_attachment_image_idx(), pixel).rgb, 1.0);
+    set_color_attachment(vec4(texel_fetch(color_attachment_image_idx, pixel).rgb, 1.0));
 
 
 

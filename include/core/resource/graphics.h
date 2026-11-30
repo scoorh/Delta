@@ -167,7 +167,7 @@ namespace resource
                 struct
                 {
                     u16 compute_shader_id;
-                    u16 _pad1;
+                    u16 subgroup_size;
                 };
 
                 struct
@@ -445,7 +445,7 @@ namespace resource::gpu_transfer_work
     void unbook(gpu_transfer_work_t &work);
 
     b8 begin(gpu_transfer_work_t &work);
-    b8 submit(gpu_transfer_work_t &work, VkSemaphore wait_for_semaphore, b8 signal_semaphore);
+    b8 submit(gpu_transfer_work_t &work, b8 signal_semaphore);
 
     void send_buffer_cmd(gpu_transfer_work_t &work, const gpu_transfer_work_t::cmd_t &cmd);
     void send_image_cmd(gpu_transfer_work_t &work, const gpu_transfer_work_t::cmd_t &cmd);

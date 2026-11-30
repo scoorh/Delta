@@ -29,6 +29,10 @@ namespace settings
         memory::frame_material_buffer_size = 2 << 20;
         memory::frame_light_buffer_size = 2 << 20;
         memory::frame_light_preparation_data_buffer_size = 2 << 20;
+        memory::frame_light_slice_mask_buffer_size = 2 << 20;
+        memory::frame_light_tile_mask_buffer_size = 2 << 20;
+        memory::frame_light_cluster_buffer_size = 2 << 20;
+        memory::frame_light_index_buffer_size = 2 << 20;
         memory::frame_ui_instance_buffer_size = 2 << 20;
 
         application::version.major = 1;

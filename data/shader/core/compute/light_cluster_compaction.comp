@@ -1,0 +1,17 @@
+#version 450
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_ballot : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#define LIGHT_CLUSTER_COMPACTION_PIPELINE
+#include "../type/common.glsl"
+#include "../type/frame_uniform.glsl"
+#include "../type/light_culling.glsl"
+
+
+layout(local_size_x = 128) in;
+
+
+void main()
+{
+
+}

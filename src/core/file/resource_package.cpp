@@ -9,30 +9,51 @@ namespace file::resource_package
 {
     void validate_core_package_load()
     {
-        const auto cull_mesh_pipeline = resource::pipeline::find(metadata::resource_package::cull_mesh_pipeline_id);
-        const auto post_process_pipeline = resource::pipeline::find(metadata::resource_package::post_process_pipeline_id);
-        const auto draw_character_pipeline = resource::pipeline::find(metadata::resource_package::draw_character_pipeline_id);
-        const auto outer_mesh_outline_pipeline = resource::pipeline::find(metadata::resource_package::outer_mesh_outline_pipeline_id);
-        const auto light_preparation_pipeline = resource::pipeline::find(metadata::resource_package::light_preparation_pipeline_id);
+        struct _test_t
+        {
+            union
+            {
+                void* ptr;
+                resource::pipeline_t* pipeline;
+                resource::image_sampler_t* sampler;
+            };
+            u16 id;
+            logger::code error;
+        };
+        constexpr u32 pc = 10;
+        _test_t t[pc];
 
-        const auto linear_linear_linear_sampler = resource::image_sampler::find(metadata::resource_package::linear_linear_linear_sampler_id);
-        const auto nearest_nearest_nearest_sampler = resource::image_sampler::find(metadata::resource_package::nearest_nearest_nearest_sampler_id);
+        t[0] = { .ptr = nullptr, .id = metadata::resource_package::mesh_culling_pipeline_id, .error = logger::code::missing_pipeline };
+        t[1] = { .ptr = nullptr, .id = metadata::resource_package::post_process_pipeline_id, .error = logger::code::missing_pipeline };
+        t[2] = { .ptr = nullptr, .id = metadata::resource_package::light_preparation_pipeline_id, .error = logger::code::missing_pipeline };
+        t[3] = { .ptr = nullptr, .id = metadata::resource_package::light_cluster_compaction_pipeline_id, .error = logger::code::missing_pipeline };
+        t[4] = { .ptr = nullptr, .id = metadata::resource_package::light_slice_culling_pipeline_id, .error = logger::code::missing_pipeline };
+        t[5] = { .ptr = nullptr, .id = metadata::resource_package::light_tile_culling_pipeline_id, .error = logger::code::missing_pipeline };
+        t[6] = { .ptr = nullptr, .id = metadata::resource_package::draw_character_pipeline_id, .error = logger::code::missing_pipeline };
+        t[7] = { .ptr = nullptr, .id = metadata::resource_package::outer_mesh_outline_pipeline_id, .error = logger::code::missing_pipeline };
 
-        if (!cull_mesh_pipeline)
-            logger::critical_error(logger::code::missing_cull_mesh_pipeline, metadata::resource_package::cull_mesh_pipeline_id);
-        if (!post_process_pipeline)
-            logger::critical_error(logger::code::missing_post_process_pipeline, metadata::resource_package::post_process_pipeline_id);
-        if (!draw_character_pipeline)
-            logger::critical_error(logger::code::missing_draw_character_pipeline, metadata::resource_package::draw_character_pipeline_id);
-        if (!outer_mesh_outline_pipeline)
-            logger::critical_error(logger::code::missing_outer_mesh_outline_pipeline, metadata::resource_package::outer_mesh_outline_pipeline_id);
-        if (!light_preparation_pipeline)
-            logger::critical_error(logger::code::missing_light_preparation_pipeline, metadata::resource_package::light_preparation_pipeline_id);
+        t[8] = { .ptr = nullptr, .id = metadata::resource_package::linear_linear_linear_sampler_id, .error = logger::code::missing_sampler };
+        t[9] = { .ptr = nullptr, .id = metadata::resource_package::nearest_nearest_nearest_sampler_id, .error = logger::code::missing_sampler };
 
-        if (!linear_linear_linear_sampler)
-            logger::critical_error(logger::code::missing_linear_linear_linear_sampler, metadata::resource_package::linear_linear_linear_sampler_id);
-        if (!nearest_nearest_nearest_sampler)
-            logger::critical_error(logger::code::missing_nearest_nearest_nearest_sampler, metadata::resource_package::nearest_nearest_nearest_sampler_id);
+        for (u32 i = 0; i < pc; ++i)
+        {
+            switch (t[i].error)
+            {
+                case logger::code::missing_sampler:
+                    t[i].ptr = resource::image_sampler::find(t[i].id);
+                    break;
+
+                case logger::code::missing_pipeline:
+                    t[i].ptr = resource::pipeline::find(t[i].id);
+                    break;
+
+                default:
+                    continue;
+            }
+
+            if (t[i].ptr == nullptr)
+                logger::critical_error(t[i].error, t[i].id);
+        }
     }
 
 
@@ -359,7 +380,7 @@ static b8 send_mesh_to_gpu(resource::mesh_t *mesh, const resource::mesh::setup_t
     file::base::read_binary(file, gpu_transfer_work->src_memory + cmd.buffer.src_offset, cmd.buffer.src_size);
 
 
-    if (!resource::gpu_transfer_work::submit(*gpu_transfer_work, nullptr, false))
+    if (!resource::gpu_transfer_work::submit(*gpu_transfer_work, false))
     {
         goto end;
     }
@@ -418,7 +439,7 @@ static b8 send_materials_to_gpu(resource::material_t **materials, const u32 mate
     }
 
 
-    if (!resource::gpu_transfer_work::submit(*gpu_transfer_work, nullptr, false))
+    if (!resource::gpu_transfer_work::submit(*gpu_transfer_work, false))
     {
         goto end;
     }

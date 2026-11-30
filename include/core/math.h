@@ -198,6 +198,18 @@ namespace math::matrix4x4
 // ==================================================
 namespace math
 {
+    inline u32 divice_round_up(const u32 v, const u32 d)
+    {
+        return v / d + (v % d != 0);
+    }
+
+
+    inline u32 min(const u32 a, const u32 b)
+    {
+        return a < b ? a : b;
+    }
+
+
     inline f32 log2(const f32 v)
     {
         return ::log2f(v);

@@ -67,6 +67,8 @@ static b8 validate(const gpu_info::aggregate_t *t)
     if (!t->features.sampler_anisotropy) return false;
     if (!t->features.independent_blend) return false;
     if (!t->features.multi_draw_indirect) return false;
+    if (!t->features.subgroup_size_control) return false;
+    if (!t->features.compute_full_subgroups) return false;
 
     if (t->format.depth_attachment_image == VK_FORMAT_UNDEFINED) return false;
     if (t->format.interaction_attachment_image == VK_FORMAT_UNDEFINED) return false;
@@ -76,6 +78,16 @@ static b8 validate(const gpu_info::aggregate_t *t)
 
     if (t->limit.max_color_attachments < 5) return false;
     if (t->limit.max_fragment_output_attachments < 5) return false;
+    if (t->limit.max_compute_work_group_x < 128) return false;
+    if (t->limit.max_compute_work_group_invocations < 128) return false;
+
+    constexpr VkSubgroupFeatureFlags required_operations = VK_SUBGROUP_FEATURE_BASIC_BIT | VK_SUBGROUP_FEATURE_BALLOT_BIT | VK_SUBGROUP_FEATURE_ARITHMETIC_BIT;
+    if ((t->subgroup.supported_operations & required_operations) != required_operations) return false;
+    if (!(t->subgroup.supported_stages & VK_SHADER_STAGE_COMPUTE_BIT)) return false;
+    if (!(t->subgroup.required_size_stages & VK_SHADER_STAGE_COMPUTE_BIT)) return false;
+    if (t->subgroup.min_size > 32) return false;
+    if (t->subgroup.max_size < 32) return false;
+    if (t->subgroup.max_per_compute_workgroup < 4) return false;
 
     if (t->memory.device_local_type_bits == 0) return false;
 
@@ -91,9 +103,12 @@ static b8 validate(const gpu_info::aggregate_t *t)
 
 static void get_basic_properties_and_limits(gpu_info::aggregate_t *t)
 {
+    VkPhysicalDeviceSubgroupSizeControlProperties subgroup_size_properties = {};
+    subgroup_size_properties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_PROPERTIES;
+
     VkPhysicalDeviceSubgroupProperties subgroup_properties = {};
     subgroup_properties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES;
-    subgroup_properties.pNext = nullptr;
+    subgroup_properties.pNext = &subgroup_size_properties;
 
     VkPhysicalDeviceProperties2 device_properties2;
     device_properties2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
@@ -108,6 +123,16 @@ static void get_basic_properties_and_limits(gpu_info::aggregate_t *t)
     t->limit.min_storage_buffer_offset_alignment = static_cast<u16>(device_properties2.properties.limits.minStorageBufferOffsetAlignment);
     t->limit.max_color_attachments = static_cast<u8>(device_properties2.properties.limits.maxColorAttachments);
     t->limit.max_fragment_output_attachments = static_cast<u8>(device_properties2.properties.limits.maxFragmentOutputAttachments );
+    t->limit.max_compute_work_group_x = static_cast<u16>(device_properties2.properties.limits.maxComputeWorkGroupCount[0]);
+    t->limit.max_compute_work_group_y = static_cast<u16>(device_properties2.properties.limits.maxComputeWorkGroupCount[1]);
+    t->limit.max_compute_work_group_z = static_cast<u16>(device_properties2.properties.limits.maxComputeWorkGroupCount[2]);
+    t->limit.max_compute_work_group_invocations = static_cast<u16>(device_properties2.properties.limits.maxComputeWorkGroupInvocations);
+    t->subgroup.min_size = subgroup_size_properties.minSubgroupSize;
+    t->subgroup.max_size = subgroup_size_properties.maxSubgroupSize;
+    t->subgroup.max_per_compute_workgroup = subgroup_size_properties.maxComputeWorkgroupSubgroups;
+    t->subgroup.required_size_stages = subgroup_size_properties.requiredSubgroupSizeStages;
+    t->subgroup.supported_operations = subgroup_properties.supportedOperations;
+    t->subgroup.supported_stages = subgroup_properties.supportedStages;
 }
 
 
@@ -138,6 +163,8 @@ static void get_features(gpu_info::aggregate_t *t)
     t->features.sampler_anisotropy = features2.features.samplerAnisotropy;
     t->features.independent_blend = features2.features.independentBlend;
     t->features.multi_draw_indirect = features2.features.multiDrawIndirect;
+    t->features.subgroup_size_control = features13.subgroupSizeControl;
+    t->features.compute_full_subgroups = features13.computeFullSubgroups;
 }
 
 

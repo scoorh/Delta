@@ -202,7 +202,12 @@ static b8 create_compute_handle(resource::pipeline_t &pipeline, const resource::
         return false;
     }
 
+
+    VkPipelineShaderStageRequiredSubgroupSizeCreateInfo subgroup_info = {};
     VkComputePipelineCreateInfo pipeline_create_info = {};
+
+    subgroup_info.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO;
+    subgroup_info.requiredSubgroupSize = setup.subgroup_size;
 
     pipeline_create_info.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
     pipeline_create_info.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -211,6 +216,13 @@ static b8 create_compute_handle(resource::pipeline_t &pipeline, const resource::
     pipeline_create_info.stage.pName = "main";
     pipeline_create_info.layout = resource::pipeline_layouts.array[setup.layout_idx];
     pipeline_create_info.basePipelineIndex = -1;
+
+    if (setup.subgroup_size > 0)
+    {
+        pipeline_create_info.stage.pNext = &subgroup_info;
+        pipeline_create_info.stage.flags = VK_PIPELINE_SHADER_STAGE_CREATE_REQUIRE_FULL_SUBGROUPS_BIT;
+    }
+
 
     auto const result = vulkan::vkCreateComputePipelines(renderer::device, nullptr, 1, &pipeline_create_info, nullptr, &pipeline.handle);
     if (result)

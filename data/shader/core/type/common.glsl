@@ -10,6 +10,14 @@
 #endif
 
 
+const uint color_attachment_image_idx = 0;
+const uint normal_attachment_image_idx = 1;
+const uint mraos_attachment_image_idx = 2;
+const uint material_attachment_image_idx = 3;
+const uint interaction_attachment_image_idx = 4;
+const uint depth_attachment_image_idx = 5;
+
+
 const float inverse_255 = 1.0 / 255.0;
 const float pi = 3.14159265358979323846;
 const float inverse_pi = 0.31830988618379067154;
@@ -21,8 +29,6 @@ const uint compute_wave_size = 32;
 #define FRAME_UNIFORM_BINDING  0
 #define MATERIAL_SSBO_SET 0
 #define MATERIAL_SSBO_BINDING 1
-#define LIGHT_SSBO_SET 0
-#define LIGHT_SSBO_BINDING 2
 #define SAMPLED_IMAGE_ARRAY_SET 2
 #define SAMPLED_IMAGE_ARRAY_BINDING 0
 #define SAMPLER_ARRAY_SET 2
@@ -34,24 +40,63 @@ const uint compute_wave_size = 32;
 #define FRAME_UNIFORM_BINDING 0
 #define MATERIAL_SSBO_SET 0
 #define MATERIAL_SSBO_BINDING 1
-#define LIGHT_SSBO_SET 0
-#define LIGHT_SSBO_BINDING 2
 #define SAMPLED_IMAGE_ARRAY_SET 1
 #define SAMPLED_IMAGE_ARRAY_BINDING 0
 #define SAMPLER_ARRAY_SET 1
 #define SAMPLER_ARRAY_BINDING 1
+#define LIGHT_SSBO_SET 2
+#define LIGHT_SSBO_BINDING 2
+#define LIGHT_CLUSTER_SSBO_SET 2
+#define LIGHT_CLUSTER_SSBO_BINDING 0
+#define LIGHT_CLUSTER_SSBO_ACCESS readonly
+#define LIGHT_INDEX_SSBO_SET 2
+#define LIGHT_INDEX_SSBO_BINDING 1
+#define LIGHT_INDEX_SSBO_ACCESS readonly
 #endif
 
 #ifdef LIGHT_PREPARATION_PIPELINE
 #define FRAME_UNIFORM_SET 0
 #define FRAME_UNIFORM_BINDING 0
-#define LIGHT_SSBO_SET 0
+#define LIGHT_SSBO_SET 2
 #define LIGHT_SSBO_BINDING 2
 #define LIGHT_SSBO_ACCESS writeonly
 #define LIGHT_SSBO_WRITABLE
-#define LIGHT_PREPARATION_SSBO_SET 1
-#define LIGHT_PREPARATION_SSBO_BINDING 0
-#define LIGHT_PREPARATION_SSBO_ACCESS readonly
+#define LIGHT_DATA_SSBO_SET 1
+#define LIGHT_DATA_SSBO_BINDING 0
+#define LIGHT_DATA_SSBO_ACCESS readonly
+#endif
+
+#if defined(LIGHT_TILE_CULLING_PIPELINE) || defined(LIGHT_SLICE_CULLING_PIPELINE)
+#define FRAME_UNIFORM_SET 0
+#define FRAME_UNIFORM_BINDING 0
+#define LIGHT_SSBO_SET 2
+#define LIGHT_SSBO_BINDING 2
+#define LIGHT_TILE_MASK_SSBO_SET 1
+#define LIGHT_TILE_MASK_SSBO_BINDING 1
+#define LIGHT_TILE_MASK_SSBO_ACCESS writeonly
+#define LIGHT_SLICE_MASK_SSBO_SET 1
+#define LIGHT_SLICE_MASK_SSBO_BINDING 2
+#define LIGHT_SLICE_MASK_SSBO_ACCESS writeonly
+#endif
+
+#ifdef LIGHT_CLUSTER_COMPACTION_PIPELINE
+#define FRAME_UNIFORM_SET 0
+#define FRAME_UNIFORM_BINDING 0
+#define LIGHT_TILE_MASK_SSBO_SET 1
+#define LIGHT_TILE_MASK_SSBO_BINDING 1
+#define LIGHT_TILE_MASK_SSBO_ACCESS readonly
+#define LIGHT_SLICE_MASK_SSBO_SET 1
+#define LIGHT_SLICE_MASK_SSBO_BINDING 2
+#define LIGHT_SLICE_MASK_SSBO_ACCESS readonly
+#define LIGHT_CLUSTER_SSBO_SET 2
+#define LIGHT_CLUSTER_SSBO_BINDING 0
+#define LIGHT_CLUSTER_SSBO_ACCESS writeonly
+#define LIGHT_INDEX_SSBO_SET 2
+#define LIGHT_INDEX_SSBO_BINDING 1
+#define LIGHT_INDEX_SSBO_ACCESS writeonly
+#define LIGHT_INDEX_COUNTER_SSBO_SET 1
+#define LIGHT_INDEX_COUNTER_SSBO_BINDING 3
+#define LIGHT_INDEX_COUNTER_SSBO_ACCESS
 #endif
 
 
@@ -87,6 +132,13 @@ void set_mraos_attachment(vec4 c) { out_mraos_attachment = c; }
 void set_material_attachment(uint c) { out_material_attachment = c; }
 void set_view_normal_attachment(vec3 c) { out_view_normal_attachment = encode_octahedral_normal(c); }
 void set_interaction_attachment(uint c) { out_interaction_attachment = c; }
+#endif
+
+
+#ifdef POST_PROCESS_PIPELINE
+layout(location = 0) out vec4 out_color_attachment;
+
+void set_color_attachment(vec4 c) { out_color_attachment = c; }
 #endif
 
 
@@ -205,7 +257,7 @@ layout(set = _set_, binding = _binding_) buffer _access_ mesh_vertex_ssbo_array_
 // mesh instance data
 // ==================================================
 
-#if defined(mesh_data_descriptor) || defined(cull_mesh_data_descriptor)
+#if defined(mesh_data_descriptor) || defined(mesh_culling_data_descriptor)
 #define mesh_instance_ssbo(_set_, _binding_, _access_) \
 struct mesh_instance_t { \
     vec4 packed0; \
@@ -243,7 +295,7 @@ layout(set = _set_, binding = _binding_) buffer _access_ mesh_instance_ssbo_t { 
 // indirect draw data
 // ==================================================
 
-#if defined(mesh_data_descriptor) || defined(cull_mesh_data_descriptor)
+#if defined(mesh_data_descriptor) || defined(mesh_culling_data_descriptor)
 #define mesh_instance_index_ssbo(_set_, _binding_, _access_) \
 struct mesh_instance_index_t { \
     uint index; \
@@ -256,7 +308,7 @@ layout(set = _set_, binding = _binding_) buffer _access_ mesh_instance_index_ssb
 #endif
 
 
-#ifdef cull_mesh_data_descriptor
+#ifdef mesh_culling_data_descriptor
 #define mesh_indirect_draw_cmd_data_ssbo(_set_, _binding_, _access_) \
 struct mesh_indirect_draw_cmd_data_t { \
     uint initial_instance_count; \
@@ -269,7 +321,7 @@ layout(set = _set_, binding = _binding_) buffer _access_ mesh_indirect_draw_cmd_
 #endif
 
 
-#ifdef cull_mesh_data_descriptor
+#ifdef mesh_culling_data_descriptor
 #define mesh_indirect_draw_cmd_ssbo(_set_, _binding_, _access_) \
 struct mesh_indirect_draw_cmd_t { \
     uint index_count; \

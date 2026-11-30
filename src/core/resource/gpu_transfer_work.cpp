@@ -97,7 +97,7 @@ namespace resource::gpu_transfer_work
     }
 
 
-    b8 submit(gpu_transfer_work_t &work, VkSemaphore wait_for_semaphore, b8 signal_semaphore)
+    b8 submit(gpu_transfer_work_t &work, b8 signal_semaphore)
     {
         const auto cmd = work.cmd_buffer;
 
@@ -107,26 +107,20 @@ namespace resource::gpu_transfer_work
             logger::error(logger::code::vkEndCommandBuffer_gpu_transfer_work, result);
             return false;
         }
-
-        VkSemaphoreSubmitInfo wait_semaphore_info = {};
         VkCommandBufferSubmitInfo cmd_buffer_submit_info = {};
         VkSemaphoreSubmitInfo signal_semaphore_info = {};
         VkSubmitInfo2 submit_info = {};
-
-        wait_semaphore_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
-        wait_semaphore_info.semaphore = wait_for_semaphore;
-        wait_semaphore_info.stageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
 
         cmd_buffer_submit_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
         cmd_buffer_submit_info.commandBuffer = cmd;
 
         signal_semaphore_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
         signal_semaphore_info.semaphore = work.transfer_completed;
-        signal_semaphore_info.stageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+        signal_semaphore_info.stageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
 
         submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
-        submit_info.waitSemaphoreInfoCount = wait_for_semaphore ? 1 : 0;
-        submit_info.pWaitSemaphoreInfos = wait_for_semaphore ? &wait_semaphore_info : nullptr;
+        submit_info.waitSemaphoreInfoCount = 0;
+        submit_info.pWaitSemaphoreInfos = nullptr;
         submit_info.commandBufferInfoCount = 1;
         submit_info.pCommandBufferInfos = &cmd_buffer_submit_info;
         submit_info.signalSemaphoreInfoCount = signal_semaphore ? 1 : 0;
@@ -171,25 +165,29 @@ namespace resource::gpu_transfer_work
         vulkan::vkCmdCopyBuffer2(cmd_buffer, &buffer_copy_info);
 
 
-        VkBufferMemoryBarrier2 buffer_memory_barrier = {};
-        VkDependencyInfo barrier_dependency_info = {};
+        if (cmd.memory_barrier.access_mask != 0 &&
+            cmd.memory_barrier.stage_mask != 0)
+        {
+            VkBufferMemoryBarrier2 buffer_memory_barrier = {};
+            VkDependencyInfo barrier_dependency_info = {};
 
-        buffer_memory_barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
-        buffer_memory_barrier.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
-        buffer_memory_barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
-        buffer_memory_barrier.dstStageMask = cmd.memory_barrier.stage_mask;
-        buffer_memory_barrier.dstAccessMask = cmd.memory_barrier.access_mask;
-        buffer_memory_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        buffer_memory_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        buffer_memory_barrier.buffer = cmd.buffer.dst;
-        buffer_memory_barrier.offset = cmd.buffer.dst_offset;
-        buffer_memory_barrier.size = cmd.buffer.src_size;
+            buffer_memory_barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
+            buffer_memory_barrier.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
+            buffer_memory_barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+            buffer_memory_barrier.dstStageMask = cmd.memory_barrier.stage_mask;
+            buffer_memory_barrier.dstAccessMask = cmd.memory_barrier.access_mask;
+            buffer_memory_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+            buffer_memory_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+            buffer_memory_barrier.buffer = cmd.buffer.dst;
+            buffer_memory_barrier.offset = cmd.buffer.dst_offset;
+            buffer_memory_barrier.size = cmd.buffer.src_size;
 
-        barrier_dependency_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
-        barrier_dependency_info.bufferMemoryBarrierCount = 1;
-        barrier_dependency_info.pBufferMemoryBarriers = &buffer_memory_barrier;
+            barrier_dependency_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+            barrier_dependency_info.bufferMemoryBarrierCount = 1;
+            barrier_dependency_info.pBufferMemoryBarriers = &buffer_memory_barrier;
 
-        vulkan::vkCmdPipelineBarrier2(cmd_buffer, &barrier_dependency_info);
+            vulkan::vkCmdPipelineBarrier2(cmd_buffer, &barrier_dependency_info);
+        }
     }
 
 
@@ -219,25 +217,29 @@ namespace resource::gpu_transfer_work
         vulkan::vkCmdCopyImageToBuffer(cmd_buffer, cmd.attachment_readback.src, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, cmd.attachment_readback.dst, 1, &copy_region);
 
 
-        VkBufferMemoryBarrier2 buffer_memory_barrier = {};
-        VkDependencyInfo barrier_dependency_info = {};
+        if (cmd.memory_barrier.access_mask != 0 &&
+            cmd.memory_barrier.stage_mask != 0)
+        {
+            VkBufferMemoryBarrier2 buffer_memory_barrier = {};
+            VkDependencyInfo barrier_dependency_info = {};
 
-        buffer_memory_barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
-        buffer_memory_barrier.srcStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
-        buffer_memory_barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
-        buffer_memory_barrier.dstStageMask = cmd.memory_barrier.stage_mask;
-        buffer_memory_barrier.dstAccessMask = cmd.memory_barrier.access_mask;
-        buffer_memory_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        buffer_memory_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        buffer_memory_barrier.buffer = cmd.attachment_readback.dst;
-        buffer_memory_barrier.offset = cmd.attachment_readback.dst_offset;
-        buffer_memory_barrier.size = cmd.attachment_readback.src_size;
+            buffer_memory_barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
+            buffer_memory_barrier.srcStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
+            buffer_memory_barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+            buffer_memory_barrier.dstStageMask = cmd.memory_barrier.stage_mask;
+            buffer_memory_barrier.dstAccessMask = cmd.memory_barrier.access_mask;
+            buffer_memory_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+            buffer_memory_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+            buffer_memory_barrier.buffer = cmd.attachment_readback.dst;
+            buffer_memory_barrier.offset = cmd.attachment_readback.dst_offset;
+            buffer_memory_barrier.size = cmd.attachment_readback.src_size;
 
-        barrier_dependency_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
-        barrier_dependency_info.bufferMemoryBarrierCount = 1;
-        barrier_dependency_info.pBufferMemoryBarriers = &buffer_memory_barrier;
+            barrier_dependency_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+            barrier_dependency_info.bufferMemoryBarrierCount = 1;
+            barrier_dependency_info.pBufferMemoryBarriers = &buffer_memory_barrier;
 
-        vulkan::vkCmdPipelineBarrier2(cmd_buffer, &barrier_dependency_info);
+            vulkan::vkCmdPipelineBarrier2(cmd_buffer, &barrier_dependency_info);
+        }
     }
 }
 

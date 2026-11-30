@@ -5,7 +5,7 @@
 
 
 static void wait_for_fence(renderer::frame_t *frame);
-static void reset_fence(renderer::frame_t *frame);
+static void reset_fence(VkFence fence);
 static void reset_commands(renderer::frame_t *frame);
 static b8 acquire_swapchain_image(renderer::frame_t *frame);
 static void present_swapchain_image(renderer::frame_t *frame);
@@ -20,7 +20,7 @@ static void transfer_frame_data(renderer::frame_t *frame);
 static void transfer_frame_uniform(renderer::frame_t *frame);
 
 static void begin_compute_commands(VkCommandBuffer cmd);
-static void cull_meshes(renderer::frame_t *frame, VkCommandBuffer cmd);
+static void mesh_culling(renderer::frame_t *frame, VkCommandBuffer cmd);
 static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd);
 static void submit_compute_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2* wait_stage, u32 wait_semaphore_count);
 
@@ -56,7 +56,6 @@ namespace renderer
         if (!acquire_swapchain_image(frame))
             return;
 
-        reset_fence(frame);
         reset_commands(frame);
 
         transfer_frame_data(frame);
@@ -64,10 +63,10 @@ namespace renderer
 
         VkSemaphore wait_semaphore[4];
         VkPipelineStageFlags2 wait_semaphore_stage[4];
-        u32 wait_semaphore_count;
+        u32 wait_semaphore_count = 0;
 
         begin_compute_commands(frame->mesh_culling_cmd_buffer);
-        cull_meshes(frame, frame->mesh_culling_cmd_buffer);
+        mesh_culling(frame, frame->mesh_culling_cmd_buffer);
         wait_semaphore_count = 1;
         wait_semaphore[0] = frame->gpu_transfer_completed;
         wait_semaphore_stage[0] = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
@@ -75,13 +74,13 @@ namespace renderer
 
         begin_compute_commands(frame->light_preparation_cmd_buffer);
         prepare_lights(frame, frame->light_preparation_cmd_buffer);
-        submit_compute_commands(frame->light_preparation_cmd_buffer, nullptr, frame->light_preparation_completed, nullptr, nullptr, 0);
+        submit_compute_commands(frame->light_preparation_cmd_buffer, nullptr, frame->light_culling_completed, nullptr, nullptr, 0);
 
         begin_draw_commands(frame->draw_geometry_cmd_buffer);
         geometry_pass(frame, frame->draw_geometry_cmd_buffer);
         wait_semaphore_count = 1;
         wait_semaphore[0] = frame->mesh_culling_completed;
-        wait_semaphore_stage[0] = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
+        wait_semaphore_stage[0] = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
         submit_draw_commands(frame->draw_geometry_cmd_buffer, nullptr, frame->geometry_pass_completed, wait_semaphore, wait_semaphore_stage, wait_semaphore_count);
 
         begin_draw_commands(frame->post_process_cmd_buffer);
@@ -89,7 +88,7 @@ namespace renderer
         wait_semaphore_count = 3;
         wait_semaphore[0] = frame->geometry_pass_completed;
         wait_semaphore_stage[0] = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
-        wait_semaphore[1] = frame->light_preparation_completed;
+        wait_semaphore[1] = frame->light_culling_completed;
         wait_semaphore_stage[1] = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
         wait_semaphore[2] = frame->acquired_swapchain_image;
         wait_semaphore_stage[2] = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
@@ -387,20 +386,18 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     const auto frame_data_uniform_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
 
 
-    frame->uniform.camera_position = camera_position;
-    frame->uniform.viewport_size.width = (f32) renderer::window_width;
-    frame->uniform.viewport_size.height = (f32) renderer::window_height;
-    frame->uniform.ndc_scale.width = 2.0f / (f32) renderer::window_width;
-    frame->uniform.ndc_scale.height = 2.0f / (f32) renderer::window_height;
-    frame->uniform.camera_near_z = camera_near_z;
-    frame->uniform.camera_far_z = camera_far_z;
+    frame_data_uniform->camera_position = camera_position;
+    frame_data_uniform->viewport_size.width = (f32) renderer::window_width;
+    frame_data_uniform->viewport_size.height = (f32) renderer::window_height;
+    frame_data_uniform->ndc_scale.width = 2.0f / (f32) renderer::window_width;
+    frame_data_uniform->ndc_scale.height = 2.0f / (f32) renderer::window_height;
+    frame_data_uniform->camera_near_z = camera_near_z;
+    frame_data_uniform->camera_far_z = camera_far_z;
 
-    frame->uniform.projection = math::matrix4x4::perspective((f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
-    frame->uniform.inverse_projection = math::matrix4x4::inverse_perspective((f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
-    frame->uniform.view = math::matrix4x4::look_at(camera_position, camera_rotation);
-    frame->uniform.view_projection = math::matrix4x4::multiply(frame_data_uniform->projection, frame_data_uniform->view);
-
-    memcpy(frame_data_uniform, &frame->uniform, sizeof(frame->uniform));
+    frame_data_uniform->projection = math::matrix4x4::perspective((f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
+    frame_data_uniform->inverse_projection = math::matrix4x4::inverse_perspective((f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
+    frame_data_uniform->view = math::matrix4x4::look_at(camera_position, camera_rotation);
+    frame_data_uniform->view_projection = math::matrix4x4::multiply(frame_data_uniform->projection, frame_data_uniform->view);
 
 
     resource::gpu_transfer_work_t::cmd_t transfer_cmd = {};
@@ -408,8 +405,6 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     transfer_cmd.buffer.dst_offset = frame->data_offset.frame_uniform;
     transfer_cmd.buffer.src_offset = frame_data_uniform_src_offset;
     transfer_cmd.buffer.src_size = sizeof(resource::shader::frame_uniform_t);
-    transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
-    transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_UNIFORM_READ_BIT;
     resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
@@ -480,8 +475,6 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     transfer_cmd.buffer.dst_offset = frame->data_offset.mesh_instances;
     transfer_cmd.buffer.src_offset = mesh_instance_src_offset;
     transfer_cmd.buffer.src_size = sizeof(resource::shader::mesh_instance_t) * mesh_instance_count;
-    transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
-    transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
     resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
@@ -510,8 +503,6 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     transfer_cmd.buffer.dst_offset = frame->data_offset.mesh_indirect_draw_cmds;
     transfer_cmd.buffer.src_offset = mesh_indirect_draw_cmd_src_offset;
     transfer_cmd.buffer.src_size = sizeof(resource::shader::mesh_indirect_draw_cmd_t) * mesh_indirect_draw_cmd_count;
-    transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
-    transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
     resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
@@ -527,8 +518,6 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     transfer_cmd.buffer.dst_offset = frame->data_offset.mesh_indirect_draw_cmds_data;
     transfer_cmd.buffer.src_offset = mesh_indirect_draw_cmd_data_src_offset;
     transfer_cmd.buffer.src_size = sizeof(resource::shader::mesh_indirect_draw_cmd_data_t) * mesh_indirect_draw_cmd_data_count;
-    transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
-    transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
     resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
@@ -544,8 +533,6 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     transfer_cmd.buffer.dst_offset = frame->data_offset.light_preparation_data;
     transfer_cmd.buffer.src_offset = light_preparation_data_src_offset;
     transfer_cmd.buffer.src_size = sizeof(resource::shader::light_preparation_data_t) * light_count;
-    transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
-    transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
     resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
@@ -560,8 +547,6 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     transfer_cmd.buffer.dst_offset = frame->data_offset.lights;
     transfer_cmd.buffer.src_offset = light_src_offset;
     transfer_cmd.buffer.src_size = sizeof(resource::shader::light_t) * light_count;
-    transfer_cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
-    transfer_cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
     resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 }
 
@@ -573,7 +558,8 @@ static void transfer_frame_data(renderer::frame_t *frame)
     resource::gpu_transfer_work::begin(*gpu_transfer_work);
     readback_interaction_buffer(frame);
     transfer_frame_uniform(frame);
-    resource::gpu_transfer_work::submit(*gpu_transfer_work, nullptr, true);
+    vulkan::vkCmdFillBuffer(gpu_transfer_work->cmd_buffer, frame->data_buffer, frame->data_offset.light_index_counter, sizeof(u32), 0);
+    resource::gpu_transfer_work::submit(*gpu_transfer_work, true);
 }
 
 
@@ -631,6 +617,11 @@ static void submit_draw_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSe
     submit_info.pSignalSemaphoreInfos = &signal_semaphore_info;
 
     renderer::lock_queue_mutex();
+    if (nullptr != signal_fence)
+    {
+        reset_fence(signal_fence);
+    }
+
     result = vulkan::vkQueueSubmit2(renderer::default_queue, 1, &submit_info, signal_fence);
     renderer::unlock_queue_mutex();
 
@@ -706,11 +697,11 @@ static void wait_for_fence(renderer::frame_t *frame)
 }
 
 
-static void reset_fence(renderer::frame_t *frame)
+static void reset_fence(VkFence fence)
 {
     VkResult result;
 
-    result = vulkan::vkResetFences(renderer::device, 1, &frame->work_completed);
+    result = vulkan::vkResetFences(renderer::device, 1, &fence);
     if (result)
     {
         logger::critical_error(logger::code::vkResetFences_frame, result);
@@ -769,16 +760,16 @@ static void begin_compute_commands(VkCommandBuffer cmd)
 }
 
 
-static void cull_meshes(renderer::frame_t *frame, VkCommandBuffer cmd)
+static void mesh_culling(renderer::frame_t *frame, VkCommandBuffer cmd)
 {
-    resource::pipeline_layout::cull_mesh::push_constant_t cull_mesh_push_constant = {};
-    cull_mesh_push_constant.instance_count = 3;
-    cull_mesh_push_constant.indirect_draw_cmd_count = 3;
+    resource::pipeline_layout::mesh_culling::push_constant_t mesh_culling_push_constant = {};
+    mesh_culling_push_constant.instance_count = 3;
+    mesh_culling_push_constant.indirect_draw_cmd_count = 3;
 
-    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.cull_mesh.handle);
-    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.cull_mesh.layout, 0, resource::pipeline_layout::cull_mesh::descriptor_count, frame->descriptor_set.cull_mesh_array, 0, nullptr);
-    vulkan::vkCmdPushConstants(cmd, frame->pipeline.cull_mesh.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(cull_mesh_push_constant), &cull_mesh_push_constant);
-    vulkan::vkCmdDispatch(cmd, (cull_mesh_push_constant.indirect_draw_cmd_count + frame->pipeline.compute_wave_size - 1) / frame->pipeline.compute_wave_size, 1, 1);
+    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.mesh_culling.handle);
+    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.mesh_culling.layout, 0, resource::pipeline_layout::mesh_culling::descriptor_count, frame->descriptor_set.mesh_culling_array, 0, nullptr);
+    vulkan::vkCmdPushConstants(cmd, frame->pipeline.mesh_culling.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(mesh_culling_push_constant), &mesh_culling_push_constant);
+    vulkan::vkCmdDispatch(cmd, (mesh_culling_push_constant.indirect_draw_cmd_count + frame->pipeline.compute_wave_size - 1) / frame->pipeline.compute_wave_size, 1, 1);
 
     VkBufferMemoryBarrier2 buffer_memory_barrier[2] = {};
     VkDependencyInfo barrier_dependency_info = {};
@@ -792,7 +783,7 @@ static void cull_meshes(renderer::frame_t *frame, VkCommandBuffer cmd)
     buffer_memory_barrier[0].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     buffer_memory_barrier[0].buffer = frame->data_buffer;
     buffer_memory_barrier[0].offset = frame->data_offset.mesh_instance_indices;
-    buffer_memory_barrier[0].size = sizeof(resource::shader::mesh_instance_index_t) * cull_mesh_push_constant.instance_count;
+    buffer_memory_barrier[0].size = sizeof(resource::shader::mesh_instance_index_t) * mesh_culling_push_constant.instance_count;
 
     buffer_memory_barrier[1].sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
     buffer_memory_barrier[1].srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
@@ -803,7 +794,7 @@ static void cull_meshes(renderer::frame_t *frame, VkCommandBuffer cmd)
     buffer_memory_barrier[1].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     buffer_memory_barrier[1].buffer = frame->data_buffer;
     buffer_memory_barrier[1].offset = frame->data_offset.mesh_indirect_draw_cmds;
-    buffer_memory_barrier[1].size = sizeof(resource::shader::mesh_indirect_draw_cmd_t) * cull_mesh_push_constant.indirect_draw_cmd_count;
+    buffer_memory_barrier[1].size = sizeof(resource::shader::mesh_indirect_draw_cmd_t) * mesh_culling_push_constant.indirect_draw_cmd_count;
 
     barrier_dependency_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
     barrier_dependency_info.bufferMemoryBarrierCount = 2;
@@ -813,15 +804,105 @@ static void cull_meshes(renderer::frame_t *frame, VkCommandBuffer cmd)
 }
 
 
+static void dispatch_light_culling(VkCommandBuffer cmd, u32 item_count, u32 max_workgroup_count_x, u32 max_workgroup_count_y)
+{
+    constexpr u32 subgroups_per_workgroup = 4;
+    if (item_count == 0)
+        return;
+
+    const u32 group_count = (item_count - 1u) / subgroups_per_workgroup + 1u;
+    const u32 group_x = math::min(group_count, max_workgroup_count_x);
+    const u32 group_y = (group_count - 1u) / group_x + 1u;
+    assert(group_y <= max_workgroup_count_y);
+
+    vulkan::vkCmdDispatch(cmd, group_x, group_y, 1);
+}
+
+
 static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
 {
+    VkBufferMemoryBarrier2 buffer_memory_barrier[2] = {};
+    VkDependencyInfo barrier_dependency_info = {};
+    for (u32 i = 0; i < 2; ++i)
+    {
+        buffer_memory_barrier[i].sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
+        buffer_memory_barrier[i].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        buffer_memory_barrier[i].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        buffer_memory_barrier[i].srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+        buffer_memory_barrier[i].srcAccessMask = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT;
+        buffer_memory_barrier[i].dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+        buffer_memory_barrier[i].dstAccessMask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
+    }
+    barrier_dependency_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+    barrier_dependency_info.bufferMemoryBarrierCount = 2;
+    barrier_dependency_info.pBufferMemoryBarriers = buffer_memory_barrier;
+
+
+    //TODO:  remove
+    f32 camera_z_near = 0.01f;
+    f32 camera_z_far = 1000.0f;
+    u32 light_count = 1;
+    u32 directional_light_count = 1;
+
+
     resource::pipeline_layout::light_preparation::push_constant_t light_preparation_push_constant = {};
-    light_preparation_push_constant.light_count = 1;
+    resource::pipeline_layout::light_culling::push_constant_t light_culling_push_constant = {};
+
+
+    constexpr u32 tile_shift = 5;
+    constexpr u32 tile_size = 1u << tile_shift;
+    constexpr u32 slice_count = 32;
+    light_preparation_push_constant.light_count = light_count;
+    light_culling_push_constant.tile_shift = tile_shift;
+    light_culling_push_constant.slice_count = slice_count;
+    light_culling_push_constant.light_count = light_count;
+    light_culling_push_constant.directional_light_count = directional_light_count;
+    light_culling_push_constant.resolution[0] = renderer::window_width;
+    light_culling_push_constant.resolution[1] = renderer::window_height;
+    light_culling_push_constant.grid_size[0] = (renderer::window_width - 1u) / tile_size + 1u;
+    light_culling_push_constant.grid_size[1] = (renderer::window_height - 1u) / tile_size + 1u;
+    light_culling_push_constant.slice_scale = static_cast<f32>(slice_count - 1u) / math::log2(camera_z_far / camera_z_near);;
+    light_culling_push_constant.slice_inverse_scale = 1.0f / light_culling_push_constant.slice_scale;
+    const u32 tile_count = light_culling_push_constant.grid_size[0] * light_culling_push_constant.grid_size[1];
+    const u32 cluster_count = tile_count * slice_count;
+
 
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.handle);
     vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.layout, 0, resource::pipeline_layout::light_preparation::descriptor_count, frame->descriptor_set.light_preparation_array, 0, nullptr);
     vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_preparation.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(light_preparation_push_constant), &light_preparation_push_constant);
-    vulkan::vkCmdDispatch(cmd, (light_preparation_push_constant.light_count + frame->pipeline.compute_wave_size - 1) / frame->pipeline.compute_wave_size, 1, 1);
+    vulkan::vkCmdDispatch(cmd, math::divice_round_up(light_preparation_push_constant.light_count, frame->pipeline.compute_wave_size), 1, 1);
+
+
+    buffer_memory_barrier[0].buffer = frame->data_buffer;
+    buffer_memory_barrier[0].offset = frame->data_offset.lights;
+    buffer_memory_barrier[0].size = sizeof(resource::shader::light_t) * light_preparation_push_constant.light_count;
+    barrier_dependency_info.bufferMemoryBarrierCount = 1;
+    vulkan::vkCmdPipelineBarrier2(cmd, &barrier_dependency_info);
+
+    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_slice_culling.handle);
+    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_slice_culling.layout, 0, resource::pipeline_layout::light_culling::descriptor_count, frame->descriptor_set.light_culling_array, 0, nullptr);
+    vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_slice_culling.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(light_culling_push_constant), &light_culling_push_constant);
+    dispatch_light_culling(cmd, slice_count, frame->pipeline.max_workgroup_size_x, frame->pipeline.max_workgroup_size_y);
+
+    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_tile_culling.handle);
+    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_tile_culling.layout, 0, resource::pipeline_layout::light_culling::descriptor_count, frame->descriptor_set.light_culling_array, 0, nullptr);
+    vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_tile_culling.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(light_culling_push_constant), &light_culling_push_constant);
+    dispatch_light_culling(cmd, tile_count, frame->pipeline.max_workgroup_size_x, frame->pipeline.max_workgroup_size_y);
+
+
+    buffer_memory_barrier[0].buffer = frame->data_buffer;
+    buffer_memory_barrier[0].offset = frame->data_offset.light_slice_masks;
+    buffer_memory_barrier[0].size = slice_count * sizeof(u32);
+    buffer_memory_barrier[1].buffer = frame->data_buffer;
+    buffer_memory_barrier[1].offset = frame->data_offset.light_tile_masks;
+    buffer_memory_barrier[1].size = tile_count * sizeof(u32);
+    barrier_dependency_info.bufferMemoryBarrierCount = 2;
+    vulkan::vkCmdPipelineBarrier2(cmd, &barrier_dependency_info);
+
+    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_cluster_compaction.handle);
+    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_cluster_compaction.layout, 0, resource::pipeline_layout::light_culling::descriptor_count, frame->descriptor_set.light_culling_array, 0, nullptr);
+    vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_cluster_compaction.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(light_culling_push_constant), &light_culling_push_constant);
+    dispatch_light_culling(cmd, cluster_count, frame->pipeline.max_workgroup_size_x, frame->pipeline.max_workgroup_size_y);
 }
 
 

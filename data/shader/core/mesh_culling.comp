@@ -1,7 +1,7 @@
 #version 450
 
 #define frame_data_descriptor
-#define cull_mesh_data_descriptor
+#define mesh_culling_data_descriptor
 #include "type/common.glsl"
 
 

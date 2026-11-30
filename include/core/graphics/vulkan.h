@@ -74,6 +74,7 @@ namespace vulkan
     inline PFN_vkAcquireNextImageKHR vkAcquireNextImageKHR = nullptr;
     inline PFN_vkResetCommandPool vkResetCommandPool = nullptr;
     inline PFN_vkBeginCommandBuffer vkBeginCommandBuffer = nullptr;
+    inline PFN_vkCmdFillBuffer vkCmdFillBuffer = nullptr;
     inline PFN_vkCmdCopyBuffer2 vkCmdCopyBuffer2 = nullptr;
     inline PFN_vkCmdCopyImageToBuffer vkCmdCopyImageToBuffer = nullptr;
     inline PFN_vkCmdPipelineBarrier2 vkCmdPipelineBarrier2 = nullptr;

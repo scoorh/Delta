@@ -20,7 +20,7 @@ struct material_t
 
 
 layout(set = MATERIAL_SSBO_SET, binding = MATERIAL_SSBO_BINDING)
-buffer MATERIAL_SSBO_ACCESS material_ssbo_t
+MATERIAL_SSBO_ACCESS buffer material_ssbo_t
 {
     material_t materials[];
 };

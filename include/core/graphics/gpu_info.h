@@ -65,6 +65,8 @@ namespace gpu_info
         b8 sampler_anisotropy;
         b8 independent_blend;
         b8 multi_draw_indirect;
+        b8 subgroup_size_control;
+        b8 compute_full_subgroups;
     };
 
 
@@ -74,6 +76,21 @@ namespace gpu_info
         u16 min_storage_buffer_offset_alignment;
         u8 max_color_attachments;
         u8 max_fragment_output_attachments;
+        u16 max_compute_work_group_x;
+        u16 max_compute_work_group_y;
+        u16 max_compute_work_group_z;
+        u16 max_compute_work_group_invocations;
+    };
+
+
+    struct subgroup_t
+    {
+        VkSubgroupFeatureFlags supported_operations;
+        VkShaderStageFlags supported_stages;
+        VkShaderStageFlags required_size_stages;
+        u32 min_size;
+        u32 max_size;
+        u32 max_per_compute_workgroup;
     };
 
 
@@ -102,6 +119,7 @@ namespace gpu_info
         features_t features;
         format_t format;
         limit_t limit;
+        subgroup_t subgroup;
         memory_t memory;
         swapchain_t swapchain;
     };
@@ -121,6 +139,7 @@ namespace gpu_info
     inline queue_t* queue = nullptr;
     inline features_t* features = nullptr;
     inline format_t* format = nullptr;
+    inline subgroup_t* subgroup = nullptr;
     inline limit_t* limit = nullptr;
     inline memory_t* memory = nullptr;
     inline swapchain_t* swapchain = nullptr;

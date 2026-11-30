@@ -3,7 +3,7 @@
 
 
 layout(std140, set = FRAME_UNIFORM_SET, binding = FRAME_UNIFORM_BINDING)
-uniform FRAME_UNIFORM_ACCESS frame_uniform_t
+FRAME_UNIFORM_ACCESS uniform frame_uniform_t
 {
     mat4 view;
     mat4 projection;
@@ -12,10 +12,6 @@ uniform FRAME_UNIFORM_ACCESS frame_uniform_t
     vec4 packed0;
     vec4 camera_position;
     vec4 packed1;
-    uint packed2;
-    uint packed3;
-    uint packed4;
-    uint _pad0;
 } frame_uniform;
 
 
@@ -34,12 +30,6 @@ float camera_near_z() { return frame_uniform.packed1.x; }
 float camera_far_z() { return frame_uniform.packed1.y; }
 float camera_depth_mul() { return frame_uniform.inverse_projection[2][3]; }
 float camera_depth_add() { return frame_uniform.inverse_projection[3][3]; }
-
-uint color_attachment_image_idx() { return frame_uniform.packed2 & 0x0000ffffu; }
-uint normal_attachment_image_idx() { return (frame_uniform.packed2 & 0xffff0000u) >> 16; }
-uint depth_attachment_image_idx() { return frame_uniform.packed3 & 0x0000ffffu; }
-uint material_attachment_image_idx() { return (frame_uniform.packed3 & 0xffff0000u) >> 16; }
-uint mraos_attachment_image_idx() { return frame_uniform.packed4 & 0x0000ffffu; }
 
 
 vec2 pixel_to_ndc(vec2 pixel)

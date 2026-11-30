@@ -63,15 +63,16 @@ namespace renderer
             VkDescriptorSet ui_data;
             VkDescriptorSet mesh_cull_data;
             VkDescriptorSet light_preparation_data;
+            VkDescriptorSet light_data;
             VkDescriptorSet draw_mesh_array[resource::pipeline_layout::draw_mesh::descriptor_count];
-            VkDescriptorSet cull_mesh_array[resource::pipeline_layout::cull_mesh::descriptor_count];
+            VkDescriptorSet mesh_culling_array[resource::pipeline_layout::mesh_culling::descriptor_count];
             VkDescriptorSet post_process_array[resource::pipeline_layout::post_process::descriptor_count];
             VkDescriptorSet draw_ui_array[resource::pipeline_layout::draw_ui::descriptor_count];
             VkDescriptorSet light_preparation_array[resource::pipeline_layout::light_preparation::descriptor_count];
+            VkDescriptorSet light_culling_array[resource::pipeline_layout::light_culling::descriptor_count];
         } descriptor_set;
 
         resource::gpu_transfer_work_t* gpu_transfer_work;
-        resource::shader::frame_uniform_t uniform;
 
         VkBuffer data_buffer;
         struct
@@ -84,6 +85,11 @@ namespace renderer
             u32 materials;
             u32 lights;
             u32 light_preparation_data;
+            u32 light_index_counter;
+            u32 light_clusters;
+            u32 light_tile_masks;
+            u32 light_slice_masks;
+            u32 light_indices;
             u32 ui_instances;
         } data_offset;
 
@@ -94,11 +100,13 @@ namespace renderer
         VkSemaphore post_process_pass_completed;
         VkSemaphore gpu_transfer_completed;
         VkSemaphore mesh_culling_completed;
-        VkSemaphore light_preparation_completed;
+        VkSemaphore light_culling_completed;
 
         struct
         {
             u32 compute_wave_size;
+            u32 max_workgroup_size_x;
+            u32 max_workgroup_size_y;
 
             struct
             {
@@ -111,13 +119,31 @@ namespace renderer
             {
                 VkPipeline handle;
                 VkPipelineLayout layout;
-            } cull_mesh;
+            } mesh_culling;
 
             struct
             {
                 VkPipeline handle;
                 VkPipelineLayout layout;
             } light_preparation;
+
+            struct
+            {
+                VkPipeline handle;
+                VkPipelineLayout layout;
+            } light_tile_culling;
+
+            struct
+            {
+                VkPipeline handle;
+                VkPipelineLayout layout;
+            } light_slice_culling;
+
+            struct
+            {
+                VkPipeline handle;
+                VkPipelineLayout layout;
+            } light_cluster_compaction;
         } pipeline;
 
 

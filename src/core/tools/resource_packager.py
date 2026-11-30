@@ -339,6 +339,7 @@ def process_pipeline_setups(array, output_file):
         write_to_normal_attachment = 0
         write_to_material_attachment = 0
         write_to_mraos_attachment = 0
+        subgroup_size = 0
 
         if is_compute == 0:
             primitive_restart_enabled = get_value(element, "primitive_restart_enabled", 0, 0)
@@ -358,6 +359,7 @@ def process_pipeline_setups(array, output_file):
             write_to_mraos_attachment = get_value(element, "write_to_mraos_attachment", 0, 0)
         else:
             compute_shader_id = get_value(element, "compute_shader_id", 0, 1)
+            subgroup_size = get_value(element, "subgroup_size", 0, 0)
 
 
         output_file.write(struct.pack('<H', id)) #2
@@ -365,7 +367,7 @@ def process_pipeline_setups(array, output_file):
         output_file.write(struct.pack('<B', primitive_restart_enabled)) #4
         if is_compute != 0:
             output_file.write(struct.pack('<H', compute_shader_id)) #6
-            output_file.write(struct.pack('<H', 65535)) #8
+            output_file.write(struct.pack('<H', subgroup_size)) #8
         else:
             output_file.write(struct.pack('<H', vertex_shader_id)) #6
             output_file.write(struct.pack('<H', fragment_shader_id)) #8

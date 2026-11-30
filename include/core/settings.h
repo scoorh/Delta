@@ -35,6 +35,10 @@ namespace settings
         inline u32 frame_material_buffer_size = 0;
         inline u32 frame_light_buffer_size = 0;
         inline u32 frame_light_preparation_data_buffer_size = 0;
+        inline u32 frame_light_slice_mask_buffer_size = 0;
+        inline u32 frame_light_tile_mask_buffer_size = 0;
+        inline u32 frame_light_cluster_buffer_size = 0;
+        inline u32 frame_light_index_buffer_size = 0;
         inline u32 frame_ui_instance_buffer_size = 0;
     }
 
