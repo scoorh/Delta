@@ -98,21 +98,13 @@ void main()
 
 uint allocate_light_indices(uint count)
 {
-    uint offset = atomicAdd(light_index_counter, 0u);
+    uint offset = atomicAdd(light_index_counter, count);
 
-    for (;;)
-    {
-        if (offset > light_index_capacity)
-            return invalid_light_offset;
+    if (offset >= light_index_capacity)
+        return invalid_light_offset;
 
-        if (count > light_index_capacity - offset)
-            return invalid_light_offset;
+    if (count > light_index_capacity - offset)
+        return invalid_light_offset;
 
-        uint previous = atomicCompSwap(light_index_counter, offset, offset + count);
-
-        if (previous == offset)
-            return offset;
-
-        offset = previous;
-    }
+    return offset;
 }
