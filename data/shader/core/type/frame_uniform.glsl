@@ -12,6 +12,10 @@ uniform FRAME_UNIFORM_ACCESS frame_uniform_t
     vec4 packed0;
     vec4 camera_position;
     vec4 packed1;
+    uint packed2;
+    uint packed3;
+    uint packed4;
+    uint _pad0;
 } frame_uniform;
 
 
@@ -31,6 +35,12 @@ float camera_far_z() { return frame_uniform.packed1.y; }
 float camera_depth_mul() { return frame_uniform.inverse_projection[2][3]; }
 float camera_depth_add() { return frame_uniform.inverse_projection[3][3]; }
 
+uint color_attachment_image_idx() { return frame_uniform.packed2 & 0x0000ffffu; }
+uint normal_attachment_image_idx() { return (frame_uniform.packed2 & 0xffff0000u) >> 16; }
+uint depth_attachment_image_idx() { return frame_uniform.packed3 & 0x0000ffffu; }
+uint material_attachment_image_idx() { return (frame_uniform.packed3 & 0xffff0000u) >> 16; }
+uint mraos_attachment_image_idx() { return frame_uniform.packed4 & 0x0000ffffu; }
+
 
 vec2 pixel_to_ndc(vec2 pixel)
 {
@@ -44,7 +54,7 @@ float linearize_depth(float depth)
 }
 
 
-vec3 reconstruct_view_ray(vec2 pixel, float depth)
+vec3 reconstruct_ray_vs(vec2 pixel)
 {
     vec2 ndc = pixel_to_ndc(pixel);
 
@@ -56,17 +66,9 @@ vec3 reconstruct_view_ray(vec2 pixel, float depth)
 }
 
 
-vec3 reconstruct_view_position(vec2 pixel, float depth)
+vec3 reconstruct_position_vs(vec2 pixel, float depth)
 {
-    vec2 ndc = pixel_to_ndc(pixel);
-
-    vec3 ray = vec3(
-        ndc.x * inverse_projection_matrix()[0][0],
-        ndc.y * inverse_projection_matrix()[1][1],
-        1.0
-    );
-
-    return ray * linearize_depth(depth);
+    return reconstruct_ray_vs(pixel) * linearize_depth(depth);
 }
 
 

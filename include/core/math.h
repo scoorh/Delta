@@ -198,6 +198,12 @@ namespace math::matrix4x4
 // ==================================================
 namespace math
 {
+    inline f32 log2(const f32 v)
+    {
+        return ::log2f(v);
+    }
+
+
     inline f32 tan(const f32 v)
     {
         return ::tanf(v);

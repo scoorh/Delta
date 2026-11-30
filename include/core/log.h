@@ -118,9 +118,9 @@ namespace logger
         vkBeginCommandBuffer_compute,
         vkEndCommandBuffer_compute,
         vkQueueSubmit2_compute,
-        vkBeginCommandBuffer_draw_to_swapchain,
-        vkEndCommandBuffer_draw_to_swapchain,
-        vkQueueSubmit2_draw_to_swapchain,
+        vkBeginCommandBuffer_graphics,
+        vkEndCommandBuffer_graphics,
+        vkQueueSubmit2_graphics,
         vkQueuePresentKHR
     };
 }

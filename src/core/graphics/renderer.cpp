@@ -9,17 +9,20 @@ static void reset_fence(renderer::frame_t *frame);
 static void reset_commands(renderer::frame_t *frame);
 static b8 acquire_swapchain_image(renderer::frame_t *frame);
 static void present_swapchain_image(renderer::frame_t *frame);
-static void begin_draw_commands(renderer::frame_t *frame);
-static void geometry_pass(renderer::frame_t *frame);
-static void post_process_pass(renderer::frame_t *frame);
-static void submit_draw_commands(renderer::frame_t *frame);
+
+static void begin_draw_commands(VkCommandBuffer cmd);
+static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd);
+static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd);
+static void submit_draw_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2* wait_stage, u32 wait_semaphore_count);
+
 static void readback_interaction_buffer(renderer::frame_t *frame);
 static void transfer_frame_data(renderer::frame_t *frame);
 static void transfer_frame_uniform(renderer::frame_t *frame);
-static void begin_compute_commands(renderer::frame_t *frame);
-static void cull_meshes(renderer::frame_t *frame);
-static void prepare_lights(renderer::frame_t *frame);
-static void submit_compute_commands(renderer::frame_t *frame);
+
+static void begin_compute_commands(VkCommandBuffer cmd);
+static void cull_meshes(renderer::frame_t *frame, VkCommandBuffer cmd);
+static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd);
+static void submit_compute_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2* wait_stage, u32 wait_semaphore_count);
 
 
 namespace renderer
@@ -58,25 +61,47 @@ namespace renderer
 
         transfer_frame_data(frame);
 
-        begin_compute_commands(frame);
-        cull_meshes(frame);
-        prepare_lights(frame);
-        submit_compute_commands(frame);
 
-        begin_draw_commands(frame);
-        geometry_pass(frame);
-        post_process_pass(frame);
-        submit_draw_commands(frame);
+        VkSemaphore wait_semaphore[4];
+        VkPipelineStageFlags2 wait_semaphore_stage[4];
+        u32 wait_semaphore_count;
+
+        begin_compute_commands(frame->mesh_culling_cmd_buffer);
+        cull_meshes(frame, frame->mesh_culling_cmd_buffer);
+        wait_semaphore_count = 1;
+        wait_semaphore[0] = frame->gpu_transfer_completed;
+        wait_semaphore_stage[0] = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+        submit_compute_commands(frame->mesh_culling_cmd_buffer, nullptr, frame->mesh_culling_completed, wait_semaphore, wait_semaphore_stage, wait_semaphore_count);
+
+        begin_compute_commands(frame->light_preparation_cmd_buffer);
+        prepare_lights(frame, frame->light_preparation_cmd_buffer);
+        submit_compute_commands(frame->light_preparation_cmd_buffer, nullptr, frame->light_preparation_completed, nullptr, nullptr, 0);
+
+        begin_draw_commands(frame->draw_geometry_cmd_buffer);
+        geometry_pass(frame, frame->draw_geometry_cmd_buffer);
+        wait_semaphore_count = 1;
+        wait_semaphore[0] = frame->mesh_culling_completed;
+        wait_semaphore_stage[0] = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
+        submit_draw_commands(frame->draw_geometry_cmd_buffer, nullptr, frame->geometry_pass_completed, wait_semaphore, wait_semaphore_stage, wait_semaphore_count);
+
+        begin_draw_commands(frame->post_process_cmd_buffer);
+        post_process_pass(frame, frame->post_process_cmd_buffer);
+        wait_semaphore_count = 3;
+        wait_semaphore[0] = frame->geometry_pass_completed;
+        wait_semaphore_stage[0] = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
+        wait_semaphore[1] = frame->light_preparation_completed;
+        wait_semaphore_stage[1] = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
+        wait_semaphore[2] = frame->acquired_swapchain_image;
+        wait_semaphore_stage[2] = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+        submit_draw_commands(frame->post_process_cmd_buffer, frame->work_completed, frame->post_process_pass_completed, wait_semaphore, wait_semaphore_stage, wait_semaphore_count);
 
         present_swapchain_image(frame);
     }
 }
 
 
-static void geometry_pass(renderer::frame_t *frame)
+static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
 {
-    const auto cmd = frame->draw_cmd_buffer;
-
     constexpr u32 attachment_image_barrier_count = 6;
     VkImageMemoryBarrier2 attachment_image_barriers[attachment_image_barrier_count] = {};
     VkDependencyInfo layout_transition_barrier_dependency_info = {};
@@ -233,10 +258,8 @@ static void geometry_pass(renderer::frame_t *frame)
 }
 
 
-static void post_process_pass(renderer::frame_t *frame)
+static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
 {
-    const auto cmd = frame->draw_cmd_buffer;
-
     constexpr u32 attachment_image_barrier_count = 6;
     VkImageMemoryBarrier2 attachment_image_barriers[attachment_image_barrier_count] = {};
     VkDependencyInfo layout_transition_barrier_dependency_info = {};
@@ -317,6 +340,11 @@ static void post_process_pass(renderer::frame_t *frame)
     vulkan::vkCmdSetScissor(cmd, 0, 1, &scissor);
 
 
+    f32 light_slice_far = 1000.0f;
+    f32 z_near = 0.01f;
+    u32 light_slice_count = 64;
+    //frame->pipeline.post_process.push_constant.post_process.light_slice_count = light_slice_count;
+    //frame->pipeline.post_process.push_constant.post_process.light_slice_scale = (f32)(light_slice_count - 1) / math::log2(light_slice_far / z_near);
     frame->pipeline.post_process.push_constant.post_process.exposure = 0.0f;
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, frame->pipeline.post_process.handle);
     vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, frame->pipeline.post_process.layout, 0, resource::pipeline_layout::post_process::descriptor_count, frame->descriptor_set.post_process_array, 0, nullptr);
@@ -325,6 +353,19 @@ static void post_process_pass(renderer::frame_t *frame)
 
 
     vulkan::vkCmdEndRendering(cmd);
+
+
+    layout_transition_barrier_dependency_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+    layout_transition_barrier_dependency_info.imageMemoryBarrierCount = 1;
+    layout_transition_barrier_dependency_info.pImageMemoryBarriers = attachment_image_barriers;
+
+    resource::image::layout_transition(attachment_image_barriers[0],
+                                       renderer::swapchain_image_array[frame->acquired_swapchain_image_idx], VK_IMAGE_ASPECT_COLOR_BIT,
+                                       VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                                       VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                                       VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, 0);
+
+    vulkan::vkCmdPipelineBarrier2(cmd, &layout_transition_barrier_dependency_info);
 }
 
 
@@ -346,18 +387,20 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     const auto frame_data_uniform_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
 
 
-    frame_data_uniform->camera_position = camera_position;
-    frame_data_uniform->viewport_size.width = (f32) renderer::window_width;
-    frame_data_uniform->viewport_size.height = (f32) renderer::window_height;
-    frame_data_uniform->ndc_scale.width = 2.0f / (f32) renderer::window_width;
-    frame_data_uniform->ndc_scale.height = 2.0f / (f32) renderer::window_height;
-    frame_data_uniform->camera_near_z = camera_near_z;
-    frame_data_uniform->camera_far_z = camera_far_z;
+    frame->uniform.camera_position = camera_position;
+    frame->uniform.viewport_size.width = (f32) renderer::window_width;
+    frame->uniform.viewport_size.height = (f32) renderer::window_height;
+    frame->uniform.ndc_scale.width = 2.0f / (f32) renderer::window_width;
+    frame->uniform.ndc_scale.height = 2.0f / (f32) renderer::window_height;
+    frame->uniform.camera_near_z = camera_near_z;
+    frame->uniform.camera_far_z = camera_far_z;
 
-    frame_data_uniform->projection = math::matrix4x4::perspective((f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
-    frame_data_uniform->inverse_projection = math::matrix4x4::inverse_perspective((f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
-    frame_data_uniform->view = math::matrix4x4::look_at(camera_position, camera_rotation);
-    frame_data_uniform->view_projection = math::matrix4x4::multiply(frame_data_uniform->projection, frame_data_uniform->view);
+    frame->uniform.projection = math::matrix4x4::perspective((f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
+    frame->uniform.inverse_projection = math::matrix4x4::inverse_perspective((f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
+    frame->uniform.view = math::matrix4x4::look_at(camera_position, camera_rotation);
+    frame->uniform.view_projection = math::matrix4x4::multiply(frame_data_uniform->projection, frame_data_uniform->view);
+
+    memcpy(frame_data_uniform, &frame->uniform, sizeof(frame->uniform));
 
 
     resource::gpu_transfer_work_t::cmd_t transfer_cmd = {};
@@ -511,6 +554,7 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
 
     light[0].type = resource::shader::light_type_e::directional;
     light[0].color = math::linear_color::from_srgb(255, 255, 255);
+    light[0].intensity = 100000.0f;
 
     transfer_cmd.buffer.dst = frame->data_buffer;
     transfer_cmd.buffer.dst_offset = frame->data_offset.lights;
@@ -533,10 +577,8 @@ static void transfer_frame_data(renderer::frame_t *frame)
 }
 
 
-static void begin_draw_commands(renderer::frame_t *frame)
+static void begin_draw_commands(VkCommandBuffer cmd)
 {
-    const auto cmd = frame->draw_cmd_buffer;
-
     VkCommandBufferBeginInfo command_buffer_begin_info = {};
     command_buffer_begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     command_buffer_begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -544,62 +586,44 @@ static void begin_draw_commands(renderer::frame_t *frame)
     auto result = vulkan::vkBeginCommandBuffer(cmd, &command_buffer_begin_info);
     if (result)
     {
-        logger::critical_error(logger::code::vkBeginCommandBuffer_draw_to_swapchain, result);
+        logger::critical_error(logger::code::vkBeginCommandBuffer_graphics, result);
     }
 }
 
 
-static void submit_draw_commands(renderer::frame_t *frame)
+static void submit_draw_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2* wait_stage, const u32 wait_semaphore_count)
 {
-    const auto cmd = frame->draw_cmd_buffer;
-
-
-    constexpr u32 attachment_image_barrier_count = 1;
-    VkImageMemoryBarrier2 attachment_image_barriers[attachment_image_barrier_count] = {};
-    VkDependencyInfo layout_transition_barrier_dependency_info = {};
-
-    layout_transition_barrier_dependency_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
-    layout_transition_barrier_dependency_info.imageMemoryBarrierCount = attachment_image_barrier_count;
-    layout_transition_barrier_dependency_info.pImageMemoryBarriers = attachment_image_barriers;
-
-    resource::image::layout_transition(attachment_image_barriers[0],
-                                       renderer::swapchain_image_array[frame->acquired_swapchain_image_idx], VK_IMAGE_ASPECT_COLOR_BIT,
-                                       VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-                                       VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
-                                       VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, 0);
-
-    vulkan::vkCmdPipelineBarrier2(cmd, &layout_transition_barrier_dependency_info);
-
-
     auto result = vulkan::vkEndCommandBuffer(cmd);
     if (result)
     {
-        logger::critical_error(logger::code::vkEndCommandBuffer_draw_to_swapchain, result);
+        logger::critical_error(logger::code::vkEndCommandBuffer_graphics, result);
     }
 
 
-    constexpr u32 wait_semaphore_info_count = 2;
-    VkSemaphoreSubmitInfo wait_semaphore_info[wait_semaphore_info_count] = {};
+    constexpr u32 max_wait_semaphore_count = 4;
+    assert(max_wait_semaphore_count >= wait_semaphore_count);
+
+    VkSemaphoreSubmitInfo wait_semaphore_info[max_wait_semaphore_count] = {};
     VkCommandBufferSubmitInfo cmd_buffer_submit_info = {};
     VkSemaphoreSubmitInfo signal_semaphore_info = {};
     VkSubmitInfo2 submit_info = {};
 
-    wait_semaphore_info[0].sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
-    wait_semaphore_info[0].semaphore = frame->acquired_swapchain_image;
-    wait_semaphore_info[0].stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
-    wait_semaphore_info[1].sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
-    wait_semaphore_info[1].semaphore = frame->compute_completed;
-    wait_semaphore_info[1].stageMask = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
+    for (u32 i = 0; i < wait_semaphore_count; ++i)
+    {
+        wait_semaphore_info[i].sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+        wait_semaphore_info[i].semaphore = wait_for_semaphore[i];
+        wait_semaphore_info[i].stageMask = wait_stage[i];
+    }
 
     cmd_buffer_submit_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
     cmd_buffer_submit_info.commandBuffer = cmd;
 
     signal_semaphore_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
-    signal_semaphore_info.semaphore = frame->draw_to_swapchain_completed;
+    signal_semaphore_info.semaphore = signal_semaphore;
     signal_semaphore_info.stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
 
     submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
-    submit_info.waitSemaphoreInfoCount = wait_semaphore_info_count;
+    submit_info.waitSemaphoreInfoCount = wait_semaphore_count;
     submit_info.pWaitSemaphoreInfos = wait_semaphore_info;
     submit_info.commandBufferInfoCount = 1;
     submit_info.pCommandBufferInfos = &cmd_buffer_submit_info;
@@ -607,12 +631,12 @@ static void submit_draw_commands(renderer::frame_t *frame)
     submit_info.pSignalSemaphoreInfos = &signal_semaphore_info;
 
     renderer::lock_queue_mutex();
-    result = vulkan::vkQueueSubmit2(renderer::default_queue, 1, &submit_info, frame->work_completed);
+    result = vulkan::vkQueueSubmit2(renderer::default_queue, 1, &submit_info, signal_fence);
     renderer::unlock_queue_mutex();
 
     if (result)
     {
-        logger::critical_error(logger::code::vkQueueSubmit2_draw_to_swapchain, result);
+        logger::critical_error(logger::code::vkQueueSubmit2_graphics, result);
     }
 }
 
@@ -639,10 +663,14 @@ static b8 acquire_swapchain_image(renderer::frame_t *frame)
 
 static void present_swapchain_image(renderer::frame_t *frame)
 {
+    const u32 wait_semaphore_count = 1;
+    VkSemaphore wait_for_semaphore[wait_semaphore_count];
+    wait_for_semaphore[0] = frame->post_process_pass_completed;
+
     VkPresentInfoKHR present_info = {};
     present_info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
-    present_info.waitSemaphoreCount = 1;
-    present_info.pWaitSemaphores = &frame->draw_to_swapchain_completed;
+    present_info.waitSemaphoreCount = wait_semaphore_count;
+    present_info.pWaitSemaphores = wait_for_semaphore;
     present_info.swapchainCount = 1;
     present_info.pSwapchains = &renderer::swapchain;
     present_info.pImageIndices = &frame->acquired_swapchain_image_idx;
@@ -727,10 +755,8 @@ static void readback_interaction_buffer(renderer::frame_t *frame)
 }
 
 
-static void begin_compute_commands(renderer::frame_t *frame)
+static void begin_compute_commands(VkCommandBuffer cmd)
 {
-    const auto cmd = frame->compute_cmd_buffer;
-
     VkCommandBufferBeginInfo command_buffer_begin_info = {};
     command_buffer_begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     command_buffer_begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -743,10 +769,8 @@ static void begin_compute_commands(renderer::frame_t *frame)
 }
 
 
-static void cull_meshes(renderer::frame_t *frame)
+static void cull_meshes(renderer::frame_t *frame, VkCommandBuffer cmd)
 {
-    const auto cmd = frame->compute_cmd_buffer;
-
     resource::pipeline_layout::cull_mesh::push_constant_t cull_mesh_push_constant = {};
     cull_mesh_push_constant.instance_count = 3;
     cull_mesh_push_constant.indirect_draw_cmd_count = 3;
@@ -789,13 +813,10 @@ static void cull_meshes(renderer::frame_t *frame)
 }
 
 
-static void prepare_lights(renderer::frame_t *frame)
+static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
 {
-    const auto cmd = frame->compute_cmd_buffer;
-
     resource::pipeline_layout::light_preparation::push_constant_t light_preparation_push_constant = {};
     light_preparation_push_constant.light_count = 1;
-    light_preparation_push_constant.directional_light_count = 1;
 
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.handle);
     vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.layout, 0, resource::pipeline_layout::light_preparation::descriptor_count, frame->descriptor_set.light_preparation_array, 0, nullptr);
@@ -804,11 +825,8 @@ static void prepare_lights(renderer::frame_t *frame)
 }
 
 
-static void submit_compute_commands(renderer::frame_t *frame)
+static void submit_compute_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2* wait_stage, const u32 wait_semaphore_count)
 {
-    const auto cmd = frame->compute_cmd_buffer;
-
-
     VkResult result = vulkan::vkEndCommandBuffer(cmd);
     if (result)
     {
@@ -816,32 +834,38 @@ static void submit_compute_commands(renderer::frame_t *frame)
     }
 
 
-    VkSemaphoreSubmitInfo wait_semaphore_info = {};
+    constexpr u32 max_wait_semaphore_count = 4;
+    assert(max_wait_semaphore_count >= wait_semaphore_count);
+
+    VkSemaphoreSubmitInfo wait_semaphore_info[max_wait_semaphore_count] = {};
     VkCommandBufferSubmitInfo cmd_buffer_submit_info = {};
     VkSemaphoreSubmitInfo signal_semaphore_info = {};
     VkSubmitInfo2 submit_info = {};
 
-    wait_semaphore_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
-    wait_semaphore_info.semaphore = frame->gpu_transfer_completed;
-    wait_semaphore_info.stageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+    for (u32 i = 0; i < wait_semaphore_count; ++i)
+    {
+        wait_semaphore_info[i].sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+        wait_semaphore_info[i].semaphore = wait_for_semaphore[i];
+        wait_semaphore_info[i].stageMask = wait_stage[i];
+    }
 
     cmd_buffer_submit_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
     cmd_buffer_submit_info.commandBuffer = cmd;
 
     signal_semaphore_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
-    signal_semaphore_info.semaphore = frame->compute_completed;
+    signal_semaphore_info.semaphore = signal_semaphore;
     signal_semaphore_info.stageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
 
     submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
-    submit_info.waitSemaphoreInfoCount = 1;
-    submit_info.pWaitSemaphoreInfos = &wait_semaphore_info;
+    submit_info.waitSemaphoreInfoCount = wait_semaphore_count;
+    submit_info.pWaitSemaphoreInfos = wait_semaphore_info;
     submit_info.commandBufferInfoCount = 1;
     submit_info.pCommandBufferInfos = &cmd_buffer_submit_info;
     submit_info.signalSemaphoreInfoCount = 1;
     submit_info.pSignalSemaphoreInfos = &signal_semaphore_info;
 
     renderer::lock_queue_mutex();
-    result = vulkan::vkQueueSubmit2(renderer::default_queue, 1, &submit_info, nullptr);
+    result = vulkan::vkQueueSubmit2(renderer::default_queue, 1, &submit_info, signal_fence);
     renderer::unlock_queue_mutex();
 
     if (result)

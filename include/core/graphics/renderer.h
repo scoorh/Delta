@@ -71,6 +71,7 @@ namespace renderer
         } descriptor_set;
 
         resource::gpu_transfer_work_t* gpu_transfer_work;
+        resource::shader::frame_uniform_t uniform;
 
         VkBuffer data_buffer;
         struct
@@ -89,9 +90,11 @@ namespace renderer
         VkFence work_completed;
         u32 acquired_swapchain_image_idx;
         VkSemaphore acquired_swapchain_image;
-        VkSemaphore draw_to_swapchain_completed;
+        VkSemaphore geometry_pass_completed;
+        VkSemaphore post_process_pass_completed;
         VkSemaphore gpu_transfer_completed;
-        VkSemaphore compute_completed;
+        VkSemaphore mesh_culling_completed;
+        VkSemaphore light_preparation_completed;
 
         struct
         {
@@ -119,8 +122,10 @@ namespace renderer
 
 
         VkCommandPool default_command_pool;
-        VkCommandBuffer draw_cmd_buffer;
-        VkCommandBuffer compute_cmd_buffer;
+        VkCommandBuffer draw_geometry_cmd_buffer;
+        VkCommandBuffer post_process_cmd_buffer;
+        VkCommandBuffer mesh_culling_cmd_buffer;
+        VkCommandBuffer light_preparation_cmd_buffer;
     };
     inline frame_t frames[frames_in_flight] = {};
 

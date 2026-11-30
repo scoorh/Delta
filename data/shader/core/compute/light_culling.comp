@@ -14,9 +14,13 @@ layout(push_constant) uniform push_constant_t
 {
     uint light_count;
     uint directional_light_count;
+    uint light_slice_count;
+    float light_slice_scale;
+    float light_slice_inverse_scale;
 };
 
 
 void main()
 {
+
 }

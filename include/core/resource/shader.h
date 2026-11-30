@@ -53,6 +53,41 @@ namespace resource
                     f32 camera_far_z;
                 };
             };
+
+            union
+            {
+                u32 packed2;
+
+                struct
+                {
+                    u16 color_attachment_image_idx;
+                    u16 normal_attachment_image_idx;
+                };
+            };
+
+            union
+            {
+                u32 packed3;
+
+                struct
+                {
+                    u16 depth_attachment_image_idx;
+                    u16 material_attachment_image_idx;
+                };
+            };
+
+            union
+            {
+                u32 packed4;
+
+                struct
+                {
+                    u16 mraos_attachment_image_idx;
+                    u16 ___pad0;
+                };
+            };
+
+            u32 _pad0;
         };
 
         static_assert(sizeof(frame_uniform_t) % 16 == 0);
@@ -504,11 +539,6 @@ namespace resource
 
             struct push_constant_t
             {
-                u32 color_attachment_image_idx;
-                u32 normal_attachment_image_idx;
-                u32 depth_attachment_image_idx;
-                u32 material_attachment_image_idx;
-                u32 mraos_attachment_image_idx;
                 union
                 {
                     struct
@@ -535,7 +565,6 @@ namespace resource
             struct push_constant_t
             {
                 u32 light_count;
-                u32 directional_light_count;
             };
         }
     }
@@ -581,6 +610,6 @@ namespace resource::shader
     {
         const f32 a = threshold * 6.0f;
         const f32 b = (threshold + softness) * 6.0f;
-        return { a * a, b * b };
+        return {{ a * a, b * b }};
     }
 }

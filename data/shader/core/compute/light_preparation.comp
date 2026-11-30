@@ -11,7 +11,6 @@ layout(local_size_x = compute_wave_size) in;
 layout(push_constant) uniform push_constant_t
 {
     uint light_count;
-    uint directional_light_count;
 };
 
 

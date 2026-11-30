@@ -63,11 +63,12 @@ namespace renderer
 
             frame->pipeline.post_process.handle = post_process_pipeline->handle;
             frame->pipeline.post_process.layout = post_process_pipeline->layout;
-            frame->pipeline.post_process.push_constant.color_attachment_image_idx = color_attachment_image_->descriptor_index;
-            frame->pipeline.post_process.push_constant.normal_attachment_image_idx = normal_attachment_image_->descriptor_index;
-            frame->pipeline.post_process.push_constant.depth_attachment_image_idx = depth_attachment_image_->descriptor_index;
-            frame->pipeline.post_process.push_constant.material_attachment_image_idx = material_attachment_image_->descriptor_index;
-            frame->pipeline.post_process.push_constant.mraos_attachment_image_idx = mraos_attachment_image_->descriptor_index;
+
+            frame->uniform.color_attachment_image_idx = color_attachment_image_->descriptor_index;
+            frame->uniform.normal_attachment_image_idx = normal_attachment_image_->descriptor_index;
+            frame->uniform.depth_attachment_image_idx = depth_attachment_image_->descriptor_index;
+            frame->uniform.material_attachment_image_idx = material_attachment_image_->descriptor_index;
+            frame->uniform.mraos_attachment_image_idx = mraos_attachment_image_->descriptor_index;
         }
     }
 }
@@ -97,12 +98,14 @@ static void create_fences(renderer::frame_t* frame)
 
 static void create_semaphores(renderer::frame_t* frame)
 {
-    constexpr u32 semaphore_count = 3;
+    constexpr u32 semaphore_count = 5;
     VkSemaphore *dst[semaphore_count];
 
     dst[0] = &frame->acquired_swapchain_image;
-    dst[1] = &frame->draw_to_swapchain_completed;
-    dst[2] = &frame->compute_completed;
+    dst[1] = &frame->geometry_pass_completed;
+    dst[2] = &frame->mesh_culling_completed;
+    dst[3] = &frame->light_preparation_completed;
+    dst[4] = &frame->post_process_pass_completed;
 
     VkSemaphoreCreateInfo semaphore_create_info = {};
     semaphore_create_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
@@ -148,7 +151,7 @@ static void create_command_pools(renderer::frame_t* frame)
 
 static void create_command_buffers(renderer::frame_t* frame)
 {
-    constexpr u32 command_buffer_count = 2;
+    constexpr u32 command_buffer_count = 4;
     struct
     {
         VkCommandPool commandPool;
@@ -156,9 +159,13 @@ static void create_command_buffers(renderer::frame_t* frame)
     } dst[command_buffer_count];
 
     dst[0].commandPool = frame->default_command_pool;
-    dst[0].dst = &frame->draw_cmd_buffer;
+    dst[0].dst = &frame->draw_geometry_cmd_buffer;
     dst[1].commandPool = frame->default_command_pool;
-    dst[1].dst = &frame->compute_cmd_buffer;
+    dst[1].dst = &frame->mesh_culling_cmd_buffer;
+    dst[2].commandPool = frame->default_command_pool;
+    dst[2].dst = &frame->light_preparation_cmd_buffer;
+    dst[3].commandPool = frame->default_command_pool;
+    dst[3].dst = &frame->post_process_cmd_buffer;
 
     VkCommandBufferAllocateInfo buffer_alloc_info = {};
     buffer_alloc_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;

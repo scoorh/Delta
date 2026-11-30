@@ -14,11 +14,6 @@
 
 layout(push_constant) uniform PushConstant
 {
-    uint color_attachment_image_idx;
-    uint normal_attachment_image_idx;
-    uint depth_attachment_image_idx;
-    uint material_attachment_image_idx;
-    uint mraos_attachment_image_idx;
     float hdr_exposure;
 };
 
@@ -33,9 +28,9 @@ void main()
 {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
 
-    float depth = texel_fetch(depth_attachment_image_idx, pixel).r;
+    float depth = texel_fetch(depth_attachment_image_idx(), pixel).r;
 
-    //vec3 hdr_color = texel_fetch(color_attachment_image_idx, pixel).rgb;
+    //vec3 hdr_color = texel_fetch(color_attachment_image_idx(), pixel).rgb;
     //hdr_color *= exp2(hdr_exposure);
     //vec3 ldr_color = aces_tonemap(hdr_color);
 
@@ -45,7 +40,7 @@ void main()
         return;
     }
 
-    uint material_idx = utexel_fetch(material_attachment_image_idx, pixel).r;
+    uint material_idx = utexel_fetch(material_attachment_image_idx(), pixel).r;
 
 
 /*
@@ -79,7 +74,7 @@ void main()
     out_color_attachment = vec4(direct + ambient, 1.0);
     */
 
-    out_color_attachment = vec4(texel_fetch(color_attachment_image_idx, pixel).rgb, 1.0);
+    out_color_attachment = vec4(texel_fetch(color_attachment_image_idx(), pixel).rgb, 1.0);
 
 
 
