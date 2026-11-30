@@ -142,6 +142,17 @@ namespace resource
 
 
         // ==================================================
+        // light cluster
+        // ==================================================
+        struct light_cluster_t
+        {
+            u32 offset;
+            u32 count;
+        };
+
+
+
+        // ==================================================
         // mesh instance
         // ==================================================
         struct mesh_instance_t
@@ -521,9 +532,9 @@ namespace resource
 
 
         // ==================================================
-        // draw mesh
+        // light accumulator
         // ==================================================
-        namespace post_process
+        namespace light_accumulator
         {
             constexpr u32 idx = 3;
 
@@ -535,13 +546,16 @@ namespace resource
 
             struct push_constant_t
             {
-                union
-                {
-                    struct
-                    {
-                        f32 exposure;
-                    } post_process;
-                };
+                u32 resolution[2];
+                u32 grid_size[2];
+                u32 light_index_capacity;
+                u32 tile_shift;
+                u32 slice_count;
+                u32 light_count;
+                u32 directional_light_count;
+                f32 slice_scale;
+                f32 slice_inverse_scale;
+                f32 exposure;
             };
         }
 
@@ -581,12 +595,13 @@ namespace resource
 
             struct push_constant_t
             {
+                u32 resolution[2];
+                u32 grid_size[2];
+                u32 light_index_capacity;
                 u32 tile_shift;
                 u32 slice_count;
                 u32 light_count;
                 u32 directional_light_count;
-                u32 resolution[2];
-                u32 grid_size[2];
                 f32 slice_scale;
                 f32 slice_inverse_scale;
             };
@@ -601,7 +616,7 @@ namespace resource
             VkPipelineLayout draw_ui;
             VkPipelineLayout mesh_culling;
             VkPipelineLayout draw_mesh;
-            VkPipelineLayout post_process;
+            VkPipelineLayout light_accumulator;
             VkPipelineLayout light_preparation;
             VkPipelineLayout light_culling;
         };

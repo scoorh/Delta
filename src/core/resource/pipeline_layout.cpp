@@ -4,7 +4,7 @@
 static void create_mesh_culling();
 static void create_draw_mesh();
 static void create_draw_ui();
-static void create_post_process();
+static void create_light_accumulator();
 static void create_light_preparation();
 static void create_light_culling();
 
@@ -16,7 +16,7 @@ namespace resource::pipeline_layout
         create_mesh_culling();
         create_draw_mesh();
         create_draw_ui();
-        create_post_process();
+        create_light_accumulator();
         create_light_preparation();
         create_light_culling();
     }
@@ -161,22 +161,22 @@ static void create_draw_ui()
 }
 
 
-static void create_post_process()
+static void create_light_accumulator()
 {
-    constexpr u32 descriptor_set_count = resource::pipeline_layout::post_process::descriptor_count;
+    constexpr u32 descriptor_set_count = resource::pipeline_layout::light_accumulator::descriptor_count;
 
     VkDescriptorSetLayout descriptor_sets[descriptor_set_count];
     VkPipelineLayoutCreateInfo layout_create_info = {};
     constexpr u32 push_constant_range_count = 1;
     VkPushConstantRange push_constant_ranges[push_constant_range_count];
 
-    descriptor_sets[resource::pipeline_layout::post_process::frame_data_descriptor_idx] = resource::descriptor_set_layouts.frame_data;
-    descriptor_sets[resource::pipeline_layout::post_process::image_data_descriptor_idx] = resource::descriptor_set_layouts.image_data;
-    descriptor_sets[resource::pipeline_layout::post_process::light_data_descriptor_idx] = resource::descriptor_set_layouts.light_data;
+    descriptor_sets[resource::pipeline_layout::light_accumulator::frame_data_descriptor_idx] = resource::descriptor_set_layouts.frame_data;
+    descriptor_sets[resource::pipeline_layout::light_accumulator::image_data_descriptor_idx] = resource::descriptor_set_layouts.image_data;
+    descriptor_sets[resource::pipeline_layout::light_accumulator::light_data_descriptor_idx] = resource::descriptor_set_layouts.light_data;
 
     push_constant_ranges[0].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
     push_constant_ranges[0].offset = 0;
-    push_constant_ranges[0].size = sizeof(resource::pipeline_layout::post_process::push_constant_t);
+    push_constant_ranges[0].size = sizeof(resource::pipeline_layout::light_accumulator::push_constant_t);
 
     layout_create_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     layout_create_info.setLayoutCount = descriptor_set_count;
@@ -184,7 +184,7 @@ static void create_post_process()
     layout_create_info.pPushConstantRanges = push_constant_ranges;
     layout_create_info.pushConstantRangeCount = push_constant_range_count;
 
-    const auto result = vulkan::vkCreatePipelineLayout(renderer::device, &layout_create_info, nullptr, &resource::pipeline_layouts.post_process);
+    const auto result = vulkan::vkCreatePipelineLayout(renderer::device, &layout_create_info, nullptr, &resource::pipeline_layouts.light_accumulator);
     if (result)
     {
         logger::critical_error(logger::code::vkCreatePipelineLayout_post_process, result);

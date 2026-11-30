@@ -28,7 +28,7 @@ namespace renderer
     void initialize_frames()
     {
         const auto mesh_culling_pipeline = resource::pipeline::find(metadata::resource_package::mesh_culling_pipeline_id);
-        const auto post_process_pipeline = resource::pipeline::find(metadata::resource_package::post_process_pipeline_id);
+        const auto post_process_pipeline = resource::pipeline::find(metadata::resource_package::light_accumulator_pipeline_id);
         const auto light_preparation_pipeline = resource::pipeline::find(metadata::resource_package::light_preparation_pipeline_id);
         const auto light_tile_culling_pipeline = resource::pipeline::find(metadata::resource_package::light_tile_culling_pipeline_id);
         const auto light_slice_culling_pipeline = resource::pipeline::find(metadata::resource_package::light_slice_culling_pipeline_id);
@@ -64,9 +64,8 @@ namespace renderer
             frame->pipeline.light_slice_culling.layout = light_slice_culling_pipeline->layout;
             frame->pipeline.light_cluster_compaction.handle = light_cluster_compaction_pipeline->handle;
             frame->pipeline.light_cluster_compaction.layout = light_cluster_compaction_pipeline->layout;
-
-            frame->pipeline.post_process.handle = post_process_pipeline->handle;
-            frame->pipeline.post_process.layout = post_process_pipeline->layout;
+            frame->pipeline.light_accumulator.handle = post_process_pipeline->handle;
+            frame->pipeline.light_accumulator.layout = post_process_pipeline->layout;
         }
     }
 }
@@ -287,9 +286,9 @@ static void create_descriptor_sets(renderer::frame_t *frame)
     frame->descriptor_set.mesh_culling_array[resource::pipeline_layout::mesh_culling::frame_data_descriptor_idx] = frame->descriptor_set.frame_data;
     frame->descriptor_set.mesh_culling_array[resource::pipeline_layout::mesh_culling::mesh_cull_data_descriptor_idx] = frame->descriptor_set.mesh_cull_data;
 
-    frame->descriptor_set.post_process_array[resource::pipeline_layout::post_process::frame_data_descriptor_idx] = frame->descriptor_set.frame_data;
-    frame->descriptor_set.post_process_array[resource::pipeline_layout::post_process::image_data_descriptor_idx] = frame->descriptor_set.image_data;
-    frame->descriptor_set.post_process_array[resource::pipeline_layout::post_process::light_data_descriptor_idx] = frame->descriptor_set.light_data;
+    frame->descriptor_set.light_accumulator_array[resource::pipeline_layout::light_accumulator::frame_data_descriptor_idx] = frame->descriptor_set.frame_data;
+    frame->descriptor_set.light_accumulator_array[resource::pipeline_layout::light_accumulator::image_data_descriptor_idx] = frame->descriptor_set.image_data;
+    frame->descriptor_set.light_accumulator_array[resource::pipeline_layout::light_accumulator::light_data_descriptor_idx] = frame->descriptor_set.light_data;
 
     frame->descriptor_set.light_preparation_array[resource::pipeline_layout::light_preparation::frame_data_descriptor_idx] = frame->descriptor_set.frame_data;
     frame->descriptor_set.light_preparation_array[resource::pipeline_layout::light_preparation::preparation_data_descriptor_idx] = frame->descriptor_set.light_preparation_data;

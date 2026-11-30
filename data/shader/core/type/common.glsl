@@ -35,7 +35,7 @@ const uint compute_wave_size = 32;
 #define SAMPLER_ARRAY_BINDING 1
 #endif
 
-#ifdef POST_PROCESS_PIPELINE
+#ifdef LIGHT_ACCUMULATOR_PIPELINE
 #define FRAME_UNIFORM_SET 0
 #define FRAME_UNIFORM_BINDING 0
 #define MATERIAL_SSBO_SET 0
@@ -59,7 +59,7 @@ const uint compute_wave_size = 32;
 #define FRAME_UNIFORM_BINDING 0
 #define LIGHT_SSBO_SET 2
 #define LIGHT_SSBO_BINDING 2
-#define LIGHT_SSBO_ACCESS writeonly
+#define LIGHT_SSBO_ACCESS
 #define LIGHT_SSBO_WRITABLE
 #define LIGHT_DATA_SSBO_SET 1
 #define LIGHT_DATA_SSBO_BINDING 0
@@ -135,7 +135,7 @@ void set_interaction_attachment(uint c) { out_interaction_attachment = c; }
 #endif
 
 
-#ifdef POST_PROCESS_PIPELINE
+#ifdef LIGHT_ACCUMULATOR_PIPELINE
 layout(location = 0) out vec4 out_color_attachment;
 
 void set_color_attachment(vec4 c) { out_color_attachment = c; }

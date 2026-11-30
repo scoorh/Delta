@@ -24,7 +24,7 @@ namespace file::resource_package
         _test_t t[pc];
 
         t[0] = { .ptr = nullptr, .id = metadata::resource_package::mesh_culling_pipeline_id, .error = logger::code::missing_pipeline };
-        t[1] = { .ptr = nullptr, .id = metadata::resource_package::post_process_pipeline_id, .error = logger::code::missing_pipeline };
+        t[1] = { .ptr = nullptr, .id = metadata::resource_package::light_accumulator_pipeline_id, .error = logger::code::missing_pipeline };
         t[2] = { .ptr = nullptr, .id = metadata::resource_package::light_preparation_pipeline_id, .error = logger::code::missing_pipeline };
         t[3] = { .ptr = nullptr, .id = metadata::resource_package::light_cluster_compaction_pipeline_id, .error = logger::code::missing_pipeline };
         t[4] = { .ptr = nullptr, .id = metadata::resource_package::light_slice_culling_pipeline_id, .error = logger::code::missing_pipeline };

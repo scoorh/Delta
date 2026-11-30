@@ -24,7 +24,7 @@ namespace metadata::resource_package
     constexpr u32 pipeline_layout_mesh_culling = 1;
     constexpr u32 pipeline_layout_draw_mesh = 2;
     constexpr u32 pipeline_layout_draw_ui = 0;
-    constexpr u32 pipeline_layout_post_process = 3;
+    constexpr u32 pipeline_layout_light_accumulator = 3;
     constexpr u32 pipeline_layout_light_preparation = 4;
     constexpr u32 pipeline_layout_light_culling = 5;
 
@@ -77,7 +77,7 @@ namespace metadata::resource_package
     constexpr u32 draw_character_vs_id = 4;
     constexpr u32 draw_character_fs_id = 5;
     constexpr u32 fullscreen_quad_vs_id = 6;
-    constexpr u32 post_process_fs_id = 7;
+    constexpr u32 light_accumulator_fs_id = 7;
     constexpr u32 light_preparation_cs_id = 8;
     constexpr u32 light_tile_culling_cs_id = 9;
     constexpr u32 light_slice_culling_cs_id = 10;
@@ -89,7 +89,7 @@ namespace metadata::resource_package
     constexpr u32 mesh_culling_pipeline_id = 1;
     constexpr u32 outer_mesh_outline_pipeline_id = 2;
     constexpr u32 draw_character_pipeline_id = 3;
-    constexpr u32 post_process_pipeline_id = 4;
+    constexpr u32 light_accumulator_pipeline_id = 4;
     constexpr u32 light_preparation_pipeline_id = 5;
     constexpr u32 light_tile_culling_pipeline_id = 6;
     constexpr u32 light_slice_culling_pipeline_id = 7;
@@ -109,7 +109,7 @@ static_assert(metadata::resource_package::package_header_size == sizeof(file::re
 static_assert(offsetof(resource::pipeline_layout_t, array[metadata::resource_package::pipeline_layout_draw_ui]) == offsetof(resource::pipeline_layout_t, draw_ui));
 static_assert(offsetof(resource::pipeline_layout_t, array[metadata::resource_package::pipeline_layout_draw_mesh]) == offsetof(resource::pipeline_layout_t, draw_mesh));
 static_assert(offsetof(resource::pipeline_layout_t, array[metadata::resource_package::pipeline_layout_mesh_culling]) == offsetof(resource::pipeline_layout_t, mesh_culling));
-static_assert(offsetof(resource::pipeline_layout_t, array[metadata::resource_package::pipeline_layout_post_process]) == offsetof(resource::pipeline_layout_t, post_process));
+static_assert(offsetof(resource::pipeline_layout_t, array[metadata::resource_package::pipeline_layout_light_accumulator]) == offsetof(resource::pipeline_layout_t, light_accumulator));
 static_assert(offsetof(resource::pipeline_layout_t, array[metadata::resource_package::pipeline_layout_light_preparation]) == offsetof(resource::pipeline_layout_t, light_preparation));
 static_assert(offsetof(resource::pipeline_layout_t, array[metadata::resource_package::pipeline_layout_light_culling]) == offsetof(resource::pipeline_layout_t, light_culling));
 

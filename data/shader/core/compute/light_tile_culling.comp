@@ -5,12 +5,116 @@
 #include "../type/common.glsl"
 #include "../type/frame_uniform.glsl"
 #include "../type/light_culling.glsl"
+#include "../type/light.glsl"
 
 
 layout(local_size_x = 128) in;
 
 
+struct tile_frustum_t
+{
+    vec4 slopes;
+    vec4 inverse_lengths;
+};
+
+tile_frustum_t prepare_tile_frustum(uvec2 tile);
+bool intersects_tile(tile_frustum_t frustum, vec3 position_vs, float radius_sq);
+bool is_light_visible(tile_frustum_t frustum, uint light_idx);
+
+
 void main()
 {
-    
+    uint group_idx = gl_WorkGroupID.x + gl_WorkGroupID.y * gl_NumWorkGroups.x;
+    uint tile_idx = group_idx * gl_NumSubgroups + gl_SubgroupID;
+
+    if (tile_idx >= light_tile_count())
+        return;
+
+    uint local_count = light_local_count();
+
+    if (local_count == 0u ||
+        local_count > max_local_light_count)
+    {
+        return;
+    }
+
+    uint word_count = light_mask_word_count();
+
+    uint first_light = directional_light_count;
+    uint lane = gl_SubgroupInvocationID;
+    uvec2 tile = light_tile_coord(tile_idx, grid_size);
+    tile_frustum_t frustum = prepare_tile_frustum(tile);
+    uint mask_base = tile_idx * word_count;
+
+    for (uint word = 0u; word < word_count; ++word)
+    {
+        uint local_idx = word * 32u + lane;
+
+        bool visible = false;
+
+        if (local_idx < local_count)
+        {
+            uint light_idx = first_light + local_idx;
+            visible = is_light_visible(frustum, light_idx);
+        }
+
+        uvec4 ballot = subgroupBallot(visible);
+
+        if (lane == 0u)
+        {
+            tile_masks[mask_base + word] = ballot.x;
+        }
+    }
+}
+
+
+tile_frustum_t prepare_tile_frustum(uvec2 tile)
+{
+    vec2 pixel_min = vec2(tile << tile_shift);
+    vec2 pixel_max = vec2(min((tile + 1u) << tile_shift, resolution));
+    vec3 tl = reconstruct_ray_vs(pixel_min);
+    vec3 br = reconstruct_ray_vs(pixel_max);
+
+    tile_frustum_t frustum;
+    frustum.slopes = vec4(tl.x, br.x, tl.y, br.y);
+    frustum.inverse_lengths = inversesqrt(1.0 + frustum.slopes * frustum.slopes);
+    return frustum;
+}
+
+
+bool intersects_tile(tile_frustum_t frustum, vec3 position_vs, float radius_sq)
+{
+    float z = position_vs.z;
+
+    vec4 distances = vec4(
+         position_vs.x - frustum.slopes.x * z,
+        -position_vs.x + frustum.slopes.y * z,
+        -position_vs.y + frustum.slopes.z * z,
+         position_vs.y - frustum.slopes.w * z
+    );
+    distances *= frustum.inverse_lengths;
+
+    vec4 outside = min(distances, vec4(0.0));
+
+    return !any(greaterThan(
+        outside * outside,
+        vec4(radius_sq)
+    ));
+}
+
+
+bool is_light_visible(tile_frustum_t frustum, uint light_idx)
+{
+    uint type = light_type(light_idx);
+
+    if (type == directional_light)
+    {
+        return false;
+    }
+
+    return intersects_tile(
+        frustum,
+        light_position_vs(light_idx),
+        light_radius_sq(light_idx)
+    );
 }

@@ -190,7 +190,7 @@ namespace math::matrix4x4
         m.array[11] = 0.0f;
         m.array[12] = -(m.array[0] * ex + m.array[4] * ey + m.array[8] * ez);
         m.array[13] = -(m.array[1] * ex + m.array[5] * ey + m.array[9] * ez);
-        m.array[14] = (m.array[2] * ex + m.array[6] * ey + m.array[10] * ez);
+        m.array[14] = -(m.array[2] * ex + m.array[6] * ey + m.array[10] * ez);
         m.array[15] = 1.0f;
         return m;
     }

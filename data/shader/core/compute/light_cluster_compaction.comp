@@ -11,7 +11,108 @@
 layout(local_size_x = 128) in;
 
 
+uint allocate_light_indices(uint count);
+
+
 void main()
 {
+    uint group_idx = gl_WorkGroupID.x + gl_WorkGroupID.y * gl_NumWorkGroups.x;
+    uint cluster_idx = group_idx * gl_NumSubgroups + gl_SubgroupID;
+    uint tile_count = light_tile_count();
+    uint cluster_count = tile_count * slice_count;
 
+    if (cluster_idx >= cluster_count)
+        return;
+
+    uint lane = gl_SubgroupInvocationID;
+    uint local_count = light_local_count();
+
+
+    if (local_count == 0u)
+    {
+        if (lane == 0u)
+        {
+            light_clusters[cluster_idx] = light_cluster_t(0u, 0u);
+        }
+        return;
+    }
+
+    if (local_count > max_local_light_count)
+    {
+        if (lane == 0u)
+        {
+            light_clusters[cluster_idx] = light_cluster_t(invalid_light_offset, local_count);
+        }
+        return;
+    }
+
+    uint word_count = light_mask_word_count();
+    uint tile_idx = cluster_idx % tile_count;
+    uint slice_idx = cluster_idx / tile_count;
+    uint tile_mask_base = tile_idx * word_count;
+    uint slice_mask_base = slice_idx * word_count;
+    uint mask = 0u;
+
+    if (lane < word_count)
+    {
+        uint tile_mask = tile_masks[tile_mask_base + lane];
+        uint slice_mask = slice_masks[slice_mask_base + lane];
+        mask = tile_mask & slice_mask;
+    }
+
+    uint count = uint(bitCount(mask));
+    uint total_count = subgroupAdd(count);
+    if (total_count == 0u)
+    {
+        if (lane == 0u)
+        {
+            light_clusters[cluster_idx] = light_cluster_t(0u, 0u);
+        }
+        return;
+    }
+
+    uint local_offset = subgroupExclusiveAdd(count);
+    uint offset = 0u;
+    if (lane == 0u)
+    {
+        offset = allocate_light_indices(total_count);
+        light_clusters[cluster_idx] = light_cluster_t(offset, total_count);
+    }
+
+    offset = subgroupBroadcastFirst(offset);
+    if (offset == invalid_light_offset)
+        return;
+
+    uint dst = offset + local_offset;
+    uint first_light = directional_light_count;
+    uint light_base = first_light + lane * 32u;
+
+    while (mask != 0u)
+    {
+        uint bit = uint(findLSB(mask));
+        light_indices[dst++] = light_base + bit;
+        mask &= mask - 1u;
+    }
+}
+
+
+uint allocate_light_indices(uint count)
+{
+    uint offset = atomicAdd(light_index_counter, 0u);
+
+    for (;;)
+    {
+        if (offset > light_index_capacity)
+            return invalid_light_offset;
+
+        if (count > light_index_capacity - offset)
+            return invalid_light_offset;
+
+        uint previous = atomicCompSwap(light_index_counter, offset, offset + count);
+
+        if (previous == offset)
+            return offset;
+
+        offset = previous;
+    }
 }

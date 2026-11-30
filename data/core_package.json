@@ -54,8 +54,8 @@
       "src_file": "/shader/fullscreen_quad.vert.spv"
     },
     {
-      "id": "metadata::resource_package::post_process_fs_id",
-      "src_file": "/shader/post_process.frag.spv"
+      "id": "metadata::resource_package::light_accumulator_fs_id",
+      "src_file": "/shader/light_accumulator.frag.spv"
     },
     {
       "id": "metadata::resource_package::light_preparation_cs_id",
@@ -110,10 +110,10 @@
       "layout_idx": "metadata::resource_package::pipeline_layout_light_culling"
     },
     {
-      "id": "metadata::resource_package::post_process_pipeline_id",
+      "id": "metadata::resource_package::light_accumulator_pipeline_id",
       "vertex_shader_id": "metadata::resource_package::fullscreen_quad_vs_id",
-      "fragment_shader_id": "metadata::resource_package::post_process_fs_id",
-      "layout_idx": "metadata::resource_package::pipeline_layout_post_process",
+      "fragment_shader_id": "metadata::resource_package::light_accumulator_fs_id",
+      "layout_idx": "metadata::resource_package::pipeline_layout_light_accumulator",
       "primitive_topology": "metadata::resource_package::primitive_topology_triangle_list",
       "polygon_mode": "metadata::resource_package::polygon_mode_fill",
       "cull_mode": "metadata::resource_package::cull_mode_back_face",

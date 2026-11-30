@@ -236,13 +236,13 @@ static void create_light_data()
     binding->binding = resource::descriptor_set_layout::light_data::clusters_ssbo_binding_idx;
     binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     binding->descriptorCount = 1;
-    binding->stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+    binding->stageFlags = VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
 
     binding = &bindings[resource::descriptor_set_layout::light_data::index_ssbo_binding_idx];
     binding->binding = resource::descriptor_set_layout::light_data::index_ssbo_binding_idx;
     binding->descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     binding->descriptorCount = 1;
-    binding->stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+    binding->stageFlags = VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
 
     layout_create_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
     layout_create_info.bindingCount = binding_count;

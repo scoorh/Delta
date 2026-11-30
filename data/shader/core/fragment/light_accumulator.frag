@@ -1,25 +1,20 @@
 #version 450
-#define frame_data_descriptor
-#define image_data_descriptor
-#define mesh_data_descriptor
+#define LIGHT_ACCUMULATOR_PIPELINE
+#include "../type/common.glsl"
+#include "../type/frame_uniform.glsl"
+#include "../type/material.glsl"
+#include "../type/light.glsl"
+#include "../type/light_culling.glsl"
+#include "../type/image.glsl"
+#define DEBUG 0
 
-
-#define POST_PROCESS_PIPELINE
-#include "type/common.glsl"
-#include "type/frame_uniform.glsl"
-#include "type/material.glsl"
-#include "type/light.glsl"
-#include "type/light_culling.glsl"
-#include "type/image.glsl"
-
-
-layout(push_constant) uniform PushConstant
-{
-    float hdr_exposure;
-};
-
-
+vec3 evaluate_clustered_local_lights(surface_t surface, float depth);
+vec3 evaluate_all_local_lights(surface_t surface);
+vec3 evaluate_directional_lights(surface_t surface);
+vec3 evaluate_local_light(surface_t surface, uint light_idx);
 //vec2 outline_line_filter(ivec2 center_pixel, ivec2 image_size, uint center_material_idx);
+
+void debug_output(surface_t surface, float depth);
 
 
 void main()
@@ -34,17 +29,8 @@ void main()
         return;
     }
 
-
-    //vec3 hdr_color = texel_fetch(color_attachment_image_idx, pixel).rgb;
-    //hdr_color *= exp2(hdr_exposure);
-    //vec3 ldr_color = aces_tonemap(hdr_color);
-
-    uint material_idx = utexel_fetch(material_attachment_image_idx, pixel).r;
-
-
-/*
     surface_t surface;
-    surface.position = reconstruct_view_position(gl_FragCoord.xy, depth);
+    surface.position = reconstruct_position_vs(gl_FragCoord.xy, depth);
     surface.view_direction = normalize(-surface.position);
     surface.normal = decode_octahedral_normal(texel_fetch(normal_attachment_image_idx, pixel).rg);
     surface.albedo = texel_fetch(color_attachment_image_idx, pixel).rgb;
@@ -61,23 +47,22 @@ void main()
     surface.NoV = clamp(dot(surface.normal, surface.view_direction), 0.0, 1.0);
     surface.visibility_mad = vec2(2.0 * surface.NoV * (1.0 - surface.roughness2) + surface.roughness2, surface.NoV * surface.roughness2);
 
-
-    vec3 L = normalize(mat3(view_matrix) * -global_light_direction.xyz);
-    const vec3 light_color = vec3(1.0);
-    const float light_intensity = 3.0;
-
-    vec3 radiance = light_color * light_intensity;
-    vec3 direct = evaluate_brdf(surface, L, radiance);
+    vec3 direct = evaluate_directional_lights(surface) + evaluate_clustered_local_lights(surface, depth);
     vec3 ambient = surface.albedo * (1.0 - surface.metallic) * surface.ao * 0.03;
+    vec3 hdr_color = direct + ambient;
+    hdr_color *= exp2(hdr_exposure);
+    vec3 ldr_color = aces_tonemap(hdr_color);
 
-    out_color_attachment = vec4(direct + ambient, 1.0);
-    */
+    set_color_attachment(vec4(ldr_color, 1.0));
 
-    set_color_attachment(vec4(texel_fetch(color_attachment_image_idx, pixel).rgb, 1.0));
 
+    debug_output(surface, depth);
 
 
     /*
+    uint material_idx = utexel_fetch(material_attachment_image_idx, pixel).r;
+
+
     if (material_idx != invalid_material_idx)
     {
         vec2 outline_line = outline_line_filter(pixel, image_size, material_idx);
@@ -85,6 +70,122 @@ void main()
     }
     */
 }
+
+
+void debug_output(surface_t surface, float depth)
+{
+#if DEBUG == 1
+    uint cluster_idx = fragment_light_cluster_index(gl_FragCoord.xy, depth);
+    light_cluster_t cluster = light_clusters[cluster_idx];
+    if (cluster.offset == invalid_light_offset)
+    {
+        set_color_attachment(vec4(1.0, 0.0, 1.0, 1.0));
+        return;
+    }
+
+    const vec3 colors[8] = vec3[8](
+        vec3(0.0, 0.0, 0.0),
+        vec3(0.0, 0.0, 1.0),
+        vec3(0.0, 1.0, 1.0),
+        vec3(0.0, 1.0, 0.0),
+        vec3(1.0, 1.0, 0.0),
+        vec3(1.0, 0.5, 0.0),
+        vec3(1.0, 0.0, 0.0),
+        vec3(1.0, 1.0, 1.0)
+    );
+
+    set_color_attachment(vec4(colors[min(cluster.count, 7u)], 1.0));
+
+
+    vec3 clustered = evaluate_clustered_local_lights(surface, depth);
+    vec3 brute_force = evaluate_all_local_lights(surface);
+
+    vec3 difference = abs(clustered - brute_force);
+
+    bool mismatch = any(greaterThan(
+        difference,
+        vec3(0.001)
+    ));
+
+    if (mismatch)
+    {
+        set_color_attachment(
+            mismatch
+                ? vec4(0.25, 0.25, 0.0, 1.0)
+                : vec4(0.0, 0.25, 0.25, 1.0)
+        );
+        return;
+    }
+
+    vec3 error = abs(clustered - brute_force);
+    vec3 tolerance = vec3(0.0001) + abs(brute_force) * 0.001;
+    bool valid = all(lessThanEqual(error, tolerance));
+    set_color_attachment(
+        valid
+            ? vec4(0.0, 1.0, 0.0, 1.0)
+            : vec4(1.0, 0.0, 0.0, 1.0)
+    );
+#endif
+}
+
+
+vec3 evaluate_local_light(surface_t surface, uint light_idx)
+{
+    light_t light = lights[light_idx];
+    switch (light.type)
+    {
+        case point_light:
+            return evaluate_point_light(surface, light);
+        case spot_light:
+            return evaluate_spot_light(surface, light);
+    }
+    return vec3(0.0);
+}
+
+
+vec3 evaluate_directional_lights(surface_t surface)
+{
+    vec3 result = vec3(0.0);
+    for (uint i = 0u; i < directional_light_count; ++i)
+    {
+        result += evaluate_directional_light(surface, lights[i]);
+    }
+    return result;
+}
+
+
+vec3 evaluate_all_local_lights(surface_t surface)
+{
+    vec3 result = vec3(0.0);
+    for (uint i = directional_light_count; i < light_count; ++i)
+    {
+        result += evaluate_local_light(surface, i);
+    }
+    return result;
+}
+
+
+vec3 evaluate_clustered_local_lights(surface_t surface, float depth)
+{
+    uint cluster_idx = fragment_light_cluster_index(gl_FragCoord.xy, depth);
+
+    light_cluster_t cluster = light_clusters[cluster_idx];
+    if (cluster.offset == invalid_light_offset)
+    {
+        return evaluate_all_local_lights(surface);
+    }
+
+    vec3 result = vec3(0.0);
+    for (uint i = 0u; i < cluster.count; ++i)
+    {
+        uint light_idx = light_indices[cluster.offset + i];
+        result += evaluate_local_light(surface, light_idx);
+    }
+    return result;
+}
+
+
+
 
 /*
 bool owns_material_edge(uint center_group, uint center_priority, uint neighbor_material_idx)

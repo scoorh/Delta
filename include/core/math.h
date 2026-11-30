@@ -198,7 +198,7 @@ namespace math::matrix4x4
 // ==================================================
 namespace math
 {
-    inline u32 divice_round_up(const u32 v, const u32 d)
+    inline u32 divide_round_up(const u32 v, const u32 d)
     {
         return v / d + (v % d != 0);
     }

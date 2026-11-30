@@ -13,7 +13,7 @@ static void present_swapchain_image(renderer::frame_t *frame);
 static void begin_draw_commands(VkCommandBuffer cmd);
 static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd);
 static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd);
-static void submit_draw_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2* wait_stage, u32 wait_semaphore_count);
+static void submit_draw_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2 *wait_stage, u32 wait_semaphore_count);
 
 static void readback_interaction_buffer(renderer::frame_t *frame);
 static void transfer_frame_data(renderer::frame_t *frame);
@@ -22,7 +22,7 @@ static void transfer_frame_uniform(renderer::frame_t *frame);
 static void begin_compute_commands(VkCommandBuffer cmd);
 static void mesh_culling(renderer::frame_t *frame, VkCommandBuffer cmd);
 static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd);
-static void submit_compute_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2* wait_stage, u32 wait_semaphore_count);
+static void submit_compute_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2 *wait_stage, u32 wait_semaphore_count);
 
 
 namespace renderer
@@ -231,8 +231,8 @@ static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
     vulkan::vkCmdSetScissor(cmd, 0, 1, &scissor);
 
 
-    resource::pipeline_t* pipeline;
-    resource::mesh_t* mesh;
+    resource::pipeline_t *pipeline;
+    resource::mesh_t *mesh;
 
     pipeline = resource::pipeline::find(metadata::resource_package::draw_character_pipeline_id);
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline->handle);
@@ -242,17 +242,17 @@ static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
     vulkan::vkCmdBindIndexBuffer(cmd, mesh->index_buffer, 0, VK_INDEX_TYPE_UINT16);
 
     vulkan::vkCmdDrawIndexedIndirect(cmd, frame->data_buffer, frame->data_offset.mesh_indirect_draw_cmds, 3, sizeof(resource::shader::mesh_indirect_draw_cmd_t));
-/*
-    pipeline = resource::pipeline::find(metadata::resource_package::outer_mesh_outline_pipeline_id);
-    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline->handle);
-    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline->layout, 0, resource::pipeline_layout::draw_mesh::descriptor_count, frame->descriptor_set.draw_mesh_array, 0, nullptr);
+    /*
+        pipeline = resource::pipeline::find(metadata::resource_package::outer_mesh_outline_pipeline_id);
+        vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline->handle);
+        vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline->layout, 0, resource::pipeline_layout::draw_mesh::descriptor_count, frame->descriptor_set.draw_mesh_array, 0, nullptr);
 
-    mesh = resource::mesh::find(metadata::resource_package::default_character_body_mesh_id);
-    vulkan::vkCmdBindIndexBuffer(cmd, mesh->index_buffer, 0, VK_INDEX_TYPE_UINT16);
+        mesh = resource::mesh::find(metadata::resource_package::default_character_body_mesh_id);
+        vulkan::vkCmdBindIndexBuffer(cmd, mesh->index_buffer, 0, VK_INDEX_TYPE_UINT16);
 
-    vulkan::vkCmdDrawIndexedIndirect(cmd, frame->data_buffer, frame->data_offset.mesh_indirect_draw_cmds, 3, sizeof(resource::shader::mesh_indirect_draw_cmd_t));
+        vulkan::vkCmdDrawIndexedIndirect(cmd, frame->data_buffer, frame->data_offset.mesh_indirect_draw_cmds, 3, sizeof(resource::shader::mesh_indirect_draw_cmd_t));
 
-*/
+    */
     vulkan::vkCmdEndRendering(cmd);
 }
 
@@ -339,15 +339,38 @@ static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
     vulkan::vkCmdSetScissor(cmd, 0, 1, &scissor);
 
 
+    //TODO: remove
+    //TODO: move to some global frame config
+    constexpr u32 tile_shift = 5;
+    constexpr u32 tile_size = 1u << tile_shift;
+    constexpr u32 slice_count = 32;
     f32 light_slice_far = 1000.0f;
-    f32 z_near = 0.01f;
+    f32 z_near = 0.1f;
     u32 light_slice_count = 64;
-    //frame->pipeline.post_process.push_constant.post_process.light_slice_count = light_slice_count;
-    //frame->pipeline.post_process.push_constant.post_process.light_slice_scale = (f32)(light_slice_count - 1) / math::log2(light_slice_far / z_near);
-    frame->pipeline.post_process.push_constant.post_process.exposure = 0.0f;
-    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, frame->pipeline.post_process.handle);
-    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, frame->pipeline.post_process.layout, 0, resource::pipeline_layout::post_process::descriptor_count, frame->descriptor_set.post_process_array, 0, nullptr);
-    vulkan::vkCmdPushConstants(cmd, frame->pipeline.post_process.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(frame->pipeline.post_process.push_constant), &frame->pipeline.post_process.push_constant);
+    u32 light_count = 7;
+    u32 directional_light_count = 0;
+    f32 camera_z_far = 1000.0f;
+    f32 camera_z_near = 0.1f;
+
+    resource::pipeline_layout::light_accumulator::push_constant_t light_accumulator_push_constant;
+    light_accumulator_push_constant.light_count = light_count;
+    light_accumulator_push_constant.tile_shift = tile_shift;
+    light_accumulator_push_constant.slice_count = slice_count;
+    light_accumulator_push_constant.light_count = light_count;
+    light_accumulator_push_constant.directional_light_count = directional_light_count;
+    light_accumulator_push_constant.resolution[0] = renderer::window_width;
+    light_accumulator_push_constant.resolution[1] = renderer::window_height;
+    light_accumulator_push_constant.grid_size[0] = (renderer::window_width - 1u) / tile_size + 1u;
+    light_accumulator_push_constant.grid_size[1] = (renderer::window_height - 1u) / tile_size + 1u;
+    light_accumulator_push_constant.slice_scale = static_cast<f32>(slice_count - 1u) / math::log2(camera_z_far / camera_z_near);
+    light_accumulator_push_constant.slice_inverse_scale = 1.0f / light_accumulator_push_constant.slice_scale;
+    light_accumulator_push_constant.exposure = -3.0f;
+
+
+    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, frame->pipeline.light_accumulator.handle);
+    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, frame->pipeline.light_accumulator.layout, 0, resource::pipeline_layout::light_accumulator::descriptor_count, frame->descriptor_set.light_accumulator_array, 0,
+                                    nullptr);
+    vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_accumulator.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(light_accumulator_push_constant), &light_accumulator_push_constant);
     vulkan::vkCmdDraw(cmd, 3, 1, 0, 0);
 
 
@@ -373,11 +396,10 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     const auto gpu_transfer_work = frame->gpu_transfer_work;
 
 
-
     math::quaternion_t camera_rotation;
     f32 camera_near_z = 0.1f;
     f32 camera_far_z = 1000.0f;
-    math::vector4_t camera_position = {0.0f, 4.0f, 2.0f, 0.0f};
+    math::vector4_t camera_position = {0.0f, 4.0f, -2.0f, 0.0f};
     camera_rotation = math::quaternion::from_euler(0, 0, 0);
     //math::vector4_t camera_position = {15.0f, 20.0f, 15.0f, 0.0f};
     //math::quaternion::from_euler(&camera_rotation, math::degree_to_radian(-39.23f), math::degree_to_radian(45.0f), 0.0f);
@@ -521,13 +543,104 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
+    constexpr u32 light_count = 7;
+    constexpr u32 directional_light_count = 0;
 
-    const u32 light_count = 1;
+    const resource::shader::light_preparation_data_t
+    __light_preparation_data[light_count] =
+    {
+        // White spotlight - main illumination
+        {{ 0.0f, 4.5f, -6.0f}, 0.0f,
+         { 0.0f, -0.384615f, 0.923077f}, 0.0f},
+
+        // Red - left side
+        {{-2.0f, 2.5f, -2.0f}, 0.0f, {0, 0, 0}, 0.0f},
+
+        // Blue - right side
+        {{ 2.0f, 2.5f, -2.0f}, 0.0f, {0, 0, 0}, 0.0f},
+
+        // Green - legs
+        {{ 0.0f, 0.8f, -1.5f}, 0.0f, {0, 0, 0}, 0.0f},
+
+        // Yellow - head
+        {{ 0.0f, 4.0f, -1.5f}, 0.0f, {0, 0, 0}, 0.0f},
+
+        // Magenta - rim lighting
+        {{-1.5f, 3.0f,  1.5f}, 0.0f, {0, 0, 0}, 0.0f},
+
+        // Cyan - waist
+        {{ 0.5f, 2.0f, -1.5f}, 0.0f, {0, 0, 0}, 0.0f},
+    };
+
+    const resource::shader::light_t __lights[light_count] =
+    {
+        // position_vs, radius_sq,
+        // direction_vs, inverse_radius_sq,
+        // color, intensity,
+        // angle_scale, angle_offset, type, shadow_idx
+
+        // White spotlight, radius = 6.0
+        {
+            {0.0f, 0.0f, 0.0f}, 144.0f,
+            {0.0f, 0.0f, 0.0f}, 1.0f/144.0f,
+            {1.0f, 1.0f, 1.0f, 200.0f},
+            6.292529f, -4.449490f, (resource::shader::light_type_e) 3u, 0xffffffffu
+        },
+
+        // Red point light, radius = 2.0
+        {
+            {0.0f, 0.0f, 0.0f}, 16.0f,
+            {0.0f, 0.0f, 0.0f}, 1.0/16.0f,
+            {1.0f, 0.0f, 0.0f, 32.0f},
+            0.0f, 0.0f, (resource::shader::light_type_e) 2u, 0xffffffffu
+        },
+
+        // Blue point light, radius = 2.0
+        {
+            {0.0f, 0.0f, 0.0f}, 16.0f,
+            {0.0f, 0.0f, 0.0f}, 1.0/16.0f,
+            {0.0f, 0.0f, 1.0f, 32.0f},
+            0.0f, 0.0f, (resource::shader::light_type_e) 2u, 0xffffffffu
+        },
+
+        // Green point light, radius = 1.2
+        {
+            {0.0f, 0.0f, 0.0f}, 6.25f,
+            {0.0f, 0.0f, 0.0f}, 1.0f / 6.25f,
+            {0.0f, 1.0f, 0.0f, 25.0f},
+            0.0f, 0.0f, (resource::shader::light_type_e) 2u, 0xffffffffu
+        },
+
+        // Yellow point light, radius = 1.5
+        {
+            {0.0f, 0.0f, 0.0f}, 9.0f,
+            {0.0f, 0.0f, 0.0f}, 1.0f / 9.0f,
+            {1.0f, 1.0f, 0.0f, 24.0f},
+            0.0f, 0.0f, (resource::shader::light_type_e) 2u, 0xffffffffu
+        },
+
+        // Magenta point light, radius = 1.0
+        {
+            {0.0f, 0.0f, 0.0f}, 9.0f,
+            {0.0f, 0.0f, 0.0f}, 1.0f / 9.0f,
+            {1.0f, 0.0f, 1.0f, 32.0f},
+            0.0f, 0.0f, (resource::shader::light_type_e) 2u, 0xffffffffu
+        },
+
+        // Cyan point light, radius = 0.8
+        {
+            {0.0f, 0.0f, 0.0f}, 4.0f,
+            {0.0f, 0.0f, 0.0f}, 1.0f / 4.f,
+            {0.0f, 1.0f, 1.0f, 20.0f},
+            0.0f, 0.0f, (resource::shader::light_type_e) 2u, 0xffffffffu
+        },
+    };
 
     const auto light_preparation_data = resource::gpu_transfer_work::memory_pointer<resource::shader::light_preparation_data_t>(*gpu_transfer_work);
     const auto light_preparation_data_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
 
-    light_preparation_data[0].direction_ws = {-0.57735f, -0.57735f, 0.57735f};
+    memcpy(light_preparation_data, __light_preparation_data, sizeof(__light_preparation_data));
+
 
     transfer_cmd.buffer.dst = frame->data_buffer;
     transfer_cmd.buffer.dst_offset = frame->data_offset.light_preparation_data;
@@ -539,9 +652,8 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     const auto light = resource::gpu_transfer_work::memory_pointer<resource::shader::light_t>(*gpu_transfer_work);
     const auto light_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
 
-    light[0].type = resource::shader::light_type_e::directional;
-    light[0].color = math::linear_color::from_srgb(255, 255, 255);
-    light[0].intensity = 100000.0f;
+    memcpy(light, __lights, sizeof(__lights));
+
 
     transfer_cmd.buffer.dst = frame->data_buffer;
     transfer_cmd.buffer.dst_offset = frame->data_offset.lights;
@@ -577,7 +689,7 @@ static void begin_draw_commands(VkCommandBuffer cmd)
 }
 
 
-static void submit_draw_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2* wait_stage, const u32 wait_semaphore_count)
+static void submit_draw_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2 *wait_stage, const u32 wait_semaphore_count)
 {
     auto result = vulkan::vkEndCommandBuffer(cmd);
     if (result)
@@ -804,7 +916,7 @@ static void mesh_culling(renderer::frame_t *frame, VkCommandBuffer cmd)
 }
 
 
-static void dispatch_light_culling(VkCommandBuffer cmd, u32 item_count, u32 max_workgroup_count_x, u32 max_workgroup_count_y)
+static void dispatch_light_culling(VkCommandBuffer cmd, const u32 item_count, const u32 max_workgroup_count_x, const u32 max_workgroup_count_y)
 {
     constexpr u32 subgroups_per_workgroup = 4;
     if (item_count == 0)
@@ -839,20 +951,31 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
 
 
     //TODO:  remove
-    f32 camera_z_near = 0.01f;
+    f32 camera_z_near = 0.1f;
     f32 camera_z_far = 1000.0f;
-    u32 light_count = 1;
-    u32 directional_light_count = 1;
+    u32 light_count = 7;
+    u32 directional_light_count = 0;
 
+    //TODO: move to some global frame config
+    constexpr u32 max_render_width = 1920;
+    constexpr u32 max_render_height = 1080;
+    constexpr u32 min_tile_shift = 5; //4=16x16, 5=32x32, 6=64x64
+    constexpr u32 min_tile_size = 1u << min_tile_shift;
+    constexpr u32 tile_shift = 5;
+    constexpr u32 tile_size = 1u << tile_shift;
+    constexpr u32 slice_count = 32;
+    constexpr u32 light_index_budget_per_cluster = 8;
+    const u32 max_grid_width = math::divide_round_up(max_render_width, min_tile_size);
+    const u32 max_grid_height = math::divide_round_up(max_render_height, min_tile_size);
+    const u32 max_tile_count = max_grid_width * max_grid_height;
+    constexpr u32 max_slice_count = 32;
+    const u32 max_cluster_count = max_tile_count * max_slice_count;
 
     resource::pipeline_layout::light_preparation::push_constant_t light_preparation_push_constant = {};
     resource::pipeline_layout::light_culling::push_constant_t light_culling_push_constant = {};
 
-
-    constexpr u32 tile_shift = 5;
-    constexpr u32 tile_size = 1u << tile_shift;
-    constexpr u32 slice_count = 32;
     light_preparation_push_constant.light_count = light_count;
+    light_culling_push_constant.light_index_capacity = max_cluster_count * light_index_budget_per_cluster;
     light_culling_push_constant.tile_shift = tile_shift;
     light_culling_push_constant.slice_count = slice_count;
     light_culling_push_constant.light_count = light_count;
@@ -868,9 +991,10 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
 
 
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.handle);
-    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.layout, 0, resource::pipeline_layout::light_preparation::descriptor_count, frame->descriptor_set.light_preparation_array, 0, nullptr);
+    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.layout, 0, resource::pipeline_layout::light_preparation::descriptor_count, frame->descriptor_set.light_preparation_array, 0,
+                                    nullptr);
     vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_preparation.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(light_preparation_push_constant), &light_preparation_push_constant);
-    vulkan::vkCmdDispatch(cmd, math::divice_round_up(light_preparation_push_constant.light_count, frame->pipeline.compute_wave_size), 1, 1);
+    vulkan::vkCmdDispatch(cmd, math::divide_round_up(light_preparation_push_constant.light_count, frame->pipeline.compute_wave_size), 1, 1);
 
 
     buffer_memory_barrier[0].buffer = frame->data_buffer;
@@ -906,7 +1030,7 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
 }
 
 
-static void submit_compute_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2* wait_stage, const u32 wait_semaphore_count)
+static void submit_compute_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2 *wait_stage, const u32 wait_semaphore_count)
 {
     VkResult result = vulkan::vkEndCommandBuffer(cmd);
     if (result)

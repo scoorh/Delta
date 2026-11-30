@@ -66,7 +66,7 @@ namespace renderer
             VkDescriptorSet light_data;
             VkDescriptorSet draw_mesh_array[resource::pipeline_layout::draw_mesh::descriptor_count];
             VkDescriptorSet mesh_culling_array[resource::pipeline_layout::mesh_culling::descriptor_count];
-            VkDescriptorSet post_process_array[resource::pipeline_layout::post_process::descriptor_count];
+            VkDescriptorSet light_accumulator_array[resource::pipeline_layout::light_accumulator::descriptor_count];
             VkDescriptorSet draw_ui_array[resource::pipeline_layout::draw_ui::descriptor_count];
             VkDescriptorSet light_preparation_array[resource::pipeline_layout::light_preparation::descriptor_count];
             VkDescriptorSet light_culling_array[resource::pipeline_layout::light_culling::descriptor_count];
@@ -112,8 +112,7 @@ namespace renderer
             {
                 VkPipeline handle;
                 VkPipelineLayout layout;
-                resource::pipeline_layout::post_process::push_constant_t push_constant;
-            } post_process;
+            } light_accumulator;
 
             struct
             {

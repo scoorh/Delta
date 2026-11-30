@@ -5,11 +5,109 @@
 #include "../type/common.glsl"
 #include "../type/frame_uniform.glsl"
 #include "../type/light_culling.glsl"
+#include "../type/light.glsl"
 
 
 layout(local_size_x = 128) in;
 
 
+struct slice_bounds_t
+{
+    float z_min;
+    float z_max;
+    bool infinite_far;
+};
+
+slice_bounds_t prepare_slice_bounds(uint slice);
+bool intersects_slice(slice_bounds_t bounds, float position_z, float radius_sq);
+bool is_light_visible(slice_bounds_t bounds, uint light_idx);
+
+
 void main()
 {
+    uint group_idx = gl_WorkGroupID.x + gl_WorkGroupID.y * gl_NumWorkGroups.x;
+    uint slice_idx = group_idx * gl_NumSubgroups + gl_SubgroupID;
+
+    if (slice_idx >= slice_count)
+        return;
+
+    uint local_count = light_local_count();
+
+    if (local_count == 0u ||
+        local_count > max_local_light_count)
+    {
+        return;
+    }
+
+    uint word_count = light_mask_word_count();
+    uint first_light = directional_light_count;
+    uint lane = gl_SubgroupInvocationID;
+    slice_bounds_t bounds = prepare_slice_bounds(slice_idx);
+    uint mask_base = slice_idx * word_count;
+
+    for (uint word = 0u; word < word_count; ++word)
+    {
+        uint local_idx = word * 32u + lane;
+
+        bool visible = false;
+
+        if (local_idx < local_count)
+        {
+            uint light_idx = first_light + local_idx;
+            visible = is_light_visible(bounds, light_idx);
+        }
+
+        uvec4 ballot = subgroupBallot(visible);
+
+        if (lane == 0u)
+        {
+            slice_masks[mask_base + word] = ballot.x;
+        }
+    }
+}
+
+
+slice_bounds_t prepare_slice_bounds(uint slice)
+{
+    slice_bounds_t bounds;
+    bounds.infinite_far = slice == slice_count - 1u;
+    bounds.z_min = light_slice_to_z(slice);
+    bounds.z_max = bounds.infinite_far ? 0.0 : light_slice_to_z(slice + 1u);
+    bounds.z_min *= 1.0 - 1e-5;
+    bounds.z_max *= 1.0 + 1e-5;
+    return bounds;
+}
+
+
+bool intersects_slice(slice_bounds_t bounds, float position_z, float radius_sq)
+{
+    float d = bounds.z_min - position_z;
+    if (d > 0.0 && d * d > radius_sq)
+        return false;
+
+    if (!bounds.infinite_far)
+    {
+        d = position_z - bounds.z_max;
+        if (d > 0.0 && d * d > radius_sq)
+            return false;
+    }
+
+    return true;
+}
+
+
+bool is_light_visible(slice_bounds_t bounds, uint light_idx)
+{
+    uint type = light_type(light_idx);
+
+    if (type == directional_light)
+    {
+        return false;
+    }
+
+    return intersects_slice(
+        bounds,
+        light_position_vs(light_idx).z,
+        light_radius_sq(light_idx)
+    );
 }

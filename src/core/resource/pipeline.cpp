@@ -168,7 +168,7 @@ static b8 create_graphics_handle(resource::pipeline_t &pipeline, const resource:
 
             break;
 
-        case resource::pipeline_layout::post_process::idx:
+        case resource::pipeline_layout::light_accumulator::idx:
             _.color_blend_state.attachmentCount = 1;
             _.rendering_state.colorAttachmentCount = 1;
             _.depth_stencil_state.depthTestEnable = false;
