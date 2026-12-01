@@ -3,10 +3,11 @@
 
 
 const uint invalid_light_offset = 0xffffffffu;
-const uint max_local_light_count = 1024u;
 
 
-#if defined(LIGHT_SLICE_CULLING_PIPELINE) || defined(LIGHT_TILE_CULLING_PIPELINE) || defined(LIGHT_CLUSTER_COMPACTION_PIPELINE) \
+#if defined(LIGHT_SLICE_CULLING_PIPELINE) \
+    || defined(LIGHT_TILE_CULLING_PIPELINE) \
+    || defined(LIGHT_CLUSTER_COMPACTION_PIPELINE) \
     || defined(LIGHT_ACCUMULATOR_PIPELINE)
 layout(push_constant) uniform push_constant_t
 {

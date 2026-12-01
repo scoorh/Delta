@@ -32,8 +32,7 @@ void main()
 
     uint local_count = light_local_count();
 
-    if (local_count == 0u ||
-        local_count > max_local_light_count)
+    if (local_count == 0u)
     {
         return;
     }

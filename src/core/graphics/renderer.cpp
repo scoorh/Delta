@@ -918,16 +918,29 @@ static void mesh_culling(renderer::frame_t *frame, VkCommandBuffer cmd)
 
 static void dispatch_light_culling(VkCommandBuffer cmd, const u32 item_count, const u32 max_workgroup_count_x, const u32 max_workgroup_count_y)
 {
-    constexpr u32 subgroups_per_workgroup = 4;
-    if (item_count == 0)
-        return;
-
+    constexpr u32 subgroup_size = 32u;
+    constexpr u32 workgroup_size = 128u;
+    constexpr u32 subgroups_per_workgroup = workgroup_size / subgroup_size;
     const u32 group_count = (item_count - 1u) / subgroups_per_workgroup + 1u;
-    const u32 group_x = math::min(group_count, max_workgroup_count_x);
-    const u32 group_y = (group_count - 1u) / group_x + 1u;
-    assert(group_y <= max_workgroup_count_y);
+    const u32 group_count_x = math::min(group_count, max_workgroup_count_x);
+    const u32 group_count_y = (group_count - 1u) / group_count_x + 1u;
+    assert(group_count_y <= max_workgroup_count_y);
 
-    vulkan::vkCmdDispatch(cmd, group_x, group_y, 1);
+    vulkan::vkCmdDispatch(cmd, group_count_x, group_count_y, 1);
+}
+
+
+static void dispatch_light_compaction(VkCommandBuffer cmd, const u32 tile_count, const u32 slice_count, const u32 max_workgroup_count_x, const u32 max_workgroup_count_y)
+{
+    constexpr u32 subgroup_size = 32u;
+    constexpr u32 workgroup_size = 128u;
+    constexpr u32 subgroups_per_workgroup = workgroup_size / subgroup_size;
+    const u32 group_count_x = math::divide_round_up(tile_count, subgroups_per_workgroup);
+    const u32 group_count_y = slice_count;
+    assert(group_count_x <= max_workgroup_count_x);
+    assert(group_count_y <= max_workgroup_count_y);
+
+    vulkan::vkCmdDispatch(cmd, group_count_x, group_count_y, 1);
 }
 
 
@@ -971,6 +984,8 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
     constexpr u32 max_slice_count = 32;
     const u32 max_cluster_count = max_tile_count * max_slice_count;
 
+
+
     resource::pipeline_layout::light_preparation::push_constant_t light_preparation_push_constant = {};
     resource::pipeline_layout::light_culling::push_constant_t light_culling_push_constant = {};
 
@@ -988,6 +1003,16 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
     light_culling_push_constant.slice_inverse_scale = 1.0f / light_culling_push_constant.slice_scale;
     const u32 tile_count = light_culling_push_constant.grid_size[0] * light_culling_push_constant.grid_size[1];
     const u32 cluster_count = tile_count * slice_count;
+
+
+    constexpr u32 max_light_count = 1024;
+    assert(light_count < max_light_count);
+    assert(tile_shift >= min_tile_shift);
+    assert(slice_count > 0);
+    assert(tile_count > 0);
+    assert(slice_count <= max_slice_count);
+    assert(cluster_count <= max_cluster_count);
+    assert((u64)max_cluster_count * max_light_count <= 0xffffffffU);
 
 
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.handle);
@@ -1026,7 +1051,7 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_cluster_compaction.handle);
     vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_cluster_compaction.layout, 0, resource::pipeline_layout::light_culling::descriptor_count, frame->descriptor_set.light_culling_array, 0, nullptr);
     vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_cluster_compaction.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(light_culling_push_constant), &light_culling_push_constant);
-    dispatch_light_culling(cmd, cluster_count, frame->pipeline.max_workgroup_size_x, frame->pipeline.max_workgroup_size_y);
+    dispatch_light_compaction(cmd, tile_count, slice_count, frame->pipeline.max_workgroup_size_x, frame->pipeline.max_workgroup_size_y);
 }
 
 

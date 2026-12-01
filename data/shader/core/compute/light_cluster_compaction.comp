@@ -16,17 +16,18 @@ uint allocate_light_indices(uint count);
 
 void main()
 {
-    uint group_idx = gl_WorkGroupID.x + gl_WorkGroupID.y * gl_NumWorkGroups.x;
-    uint cluster_idx = group_idx * gl_NumSubgroups + gl_SubgroupID;
     uint tile_count = light_tile_count();
     uint cluster_count = tile_count * slice_count;
+    uint tile_idx = gl_WorkGroupID.x * gl_NumSubgroups + gl_SubgroupID;
+    uint slice_idx = gl_WorkGroupID.y;
+    uint cluster_idx = slice_idx * tile_count + tile_idx;
 
-    if (cluster_idx >= cluster_count)
+    if (tile_idx >= tile_count)
         return;
+
 
     uint lane = gl_SubgroupInvocationID;
     uint local_count = light_local_count();
-
 
     if (local_count == 0u)
     {
@@ -37,18 +38,7 @@ void main()
         return;
     }
 
-    if (local_count > max_local_light_count)
-    {
-        if (lane == 0u)
-        {
-            light_clusters[cluster_idx] = light_cluster_t(invalid_light_offset, local_count);
-        }
-        return;
-    }
-
-    uint word_count = light_mask_word_count();
-    uint tile_idx = cluster_idx % tile_count;
-    uint slice_idx = cluster_idx / tile_count;
+    const uint word_count = light_mask_word_count();
     uint tile_mask_base = tile_idx * word_count;
     uint slice_mask_base = slice_idx * word_count;
     uint mask = 0u;
@@ -98,13 +88,9 @@ void main()
 
 uint allocate_light_indices(uint count)
 {
-    uint offset = atomicAdd(light_index_counter, count);
+    const uint offset = atomicAdd(light_index_counter, count);
 
-    if (offset >= light_index_capacity)
-        return invalid_light_offset;
-
-    if (count > light_index_capacity - offset)
-        return invalid_light_offset;
-
-    return offset;
+    return offset + count <= light_index_capacity
+        ? offset
+        : invalid_light_offset;
 }
