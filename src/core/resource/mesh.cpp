@@ -42,6 +42,83 @@ namespace resource::mesh
     {
         return memory::resource_pool::find<mesh_t>(meshes, id);
     }
+
+
+    u32 send_to_gpu(mesh_t **mesh, u32 mesh_count, setup_t **setup, const file::base_t *file)
+    {
+        if (mesh_count == 0)
+            return 0;
+
+
+        gpu_transfer_work_t::cmd_t cmd = {};
+        gpu_transfer_work_t *gpu_transfer_work = nullptr;
+
+        u32 remaining = mesh_count;
+        while (remaining > 0)
+        {
+            gpu_transfer_work = gpu_transfer_work::book();
+            if (nullptr == gpu_transfer_work)
+            {
+                return remaining;
+            }
+            if (!gpu_transfer_work::begin(*gpu_transfer_work))
+            {
+                goto end;
+            }
+
+            while (remaining > 0)
+            {
+                u32 i = mesh_count - remaining;
+                auto s = setup[i];
+                auto m = mesh[i];
+
+                u32 mem_req = s->vertex_count * s->position_vertex_size +
+                              s->vertex_count * s->attribute_vertex_size +
+                              s->index_count * s->index_size;
+                if (gpu_transfer_work->used_memory + mem_req > settings::memory::gpu_transfer_work_buffer_size)
+                    break;
+
+                --remaining;
+
+                file::base::move_pointer(file, s->package_data_offset);
+                cmd.buffer.dst = m->position_vertex_buffer;
+                cmd.buffer.dst_offset = m->position_vertex_buffer_offset;
+                cmd.buffer.src_offset = gpu_transfer_work->used_memory;
+                cmd.buffer.src_size = s->vertex_count * s->position_vertex_size;
+                cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
+                cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
+                gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, cmd);
+                file::base::read_binary(file, gpu_transfer_work->src_memory + cmd.buffer.src_offset, cmd.buffer.src_size);
+
+                cmd.buffer.dst = m->attribute_vertex_buffer;
+                cmd.buffer.dst_offset = m->attribute_vertex_buffer_offset;
+                cmd.buffer.src_offset = gpu_transfer_work->used_memory;
+                cmd.buffer.src_size = s->vertex_count * s->attribute_vertex_size;
+                cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
+                cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
+                gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, cmd);
+                file::base::read_binary(file, gpu_transfer_work->src_memory + cmd.buffer.src_offset, cmd.buffer.src_size);
+
+                cmd.buffer.dst = m->index_buffer;
+                cmd.buffer.dst_offset = m->index_buffer_offset;
+                cmd.buffer.src_offset = gpu_transfer_work->used_memory;
+                cmd.buffer.src_size = s->index_count * s->index_size;
+                cmd.memory_barrier.access_mask = VK_ACCESS_2_INDEX_READ_BIT;
+                cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT;
+                gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, cmd);
+                file::base::read_binary(file, gpu_transfer_work->src_memory + cmd.buffer.src_offset, cmd.buffer.src_size);
+            }
+
+            if (!gpu_transfer_work::submit(*gpu_transfer_work, false))
+            {
+                goto end;
+            }
+            gpu_transfer_work::unbook(*gpu_transfer_work);
+        }
+    end:
+        gpu_transfer_work::unbook(*gpu_transfer_work);
+        return remaining;
+    }
 }
 
 
@@ -96,4 +173,3 @@ static b8 create(resource::mesh_t &mesh, const resource::mesh::setup_t &setup)
     }
     return true;
 }
-

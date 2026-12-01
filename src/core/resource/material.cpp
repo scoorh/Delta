@@ -54,6 +54,67 @@ namespace resource::material
     {
         return memory::resource_pool::find<material_t>(materials, id);
     }
+
+
+    b8 send_to_gpu(material_t **materials, const u32 material_count)
+    {
+        if (material_count == 0)
+            return true;
+
+
+        b8 result = false;
+        gpu_transfer_work_t::cmd_t cmd = {};
+        shader::material_t *src;
+
+        auto gpu_transfer_work = gpu_transfer_work::book();
+        if (!gpu_transfer_work)
+        {
+            return false;
+        }
+        if (!gpu_transfer_work::begin(*gpu_transfer_work))
+        {
+            goto end;
+        }
+
+
+        cmd.memory_barrier.access_mask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
+        cmd.memory_barrier.stage_mask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
+        cmd.buffer.src_size = sizeof(shader::material_t);
+
+        for (u32 f = 0; f < renderer::frames_in_flight; ++f)
+        {
+            cmd.buffer.dst = renderer::frames[f].data_buffer;
+
+            for (u32 m = 0; m < material_count; ++m)
+            {
+                src = resource::gpu_transfer_work::memory_pointer<resource::shader::material_t>(*gpu_transfer_work);
+                src->color = materials[m]->color;
+                src->shadow_tint = materials[m]->shadow_tint;
+                src->shadow_threshold = materials[m]->shadow_threshold;
+                src->shadow_softness = materials[m]->shadow_softness;
+                src->outline_color = materials[m]->outline_color;
+                src->depth_threshold_sq = shader::make_material_threshold_sq(materials[m]->outline_depth_threshold, materials[m]->outline_depth_softness);
+                src->outline_group = materials[m]->outline_group;
+                src->outline_priority = materials[m]->outline_priority;
+
+                cmd.buffer.dst_offset = renderer::frames[f].data_offset.materials + materials[m]->descriptor_index * sizeof(shader::material_t);
+                cmd.buffer.src_offset = m * sizeof(shader::material_t);
+
+                gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, cmd);
+            }
+        }
+
+
+        if (!gpu_transfer_work::submit(*gpu_transfer_work, false))
+        {
+            goto end;
+        }
+
+        result = true;
+    end:
+        gpu_transfer_work::unbook(*gpu_transfer_work);
+        return result;
+    }
 }
 
 

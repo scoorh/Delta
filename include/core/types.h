@@ -76,6 +76,7 @@ static_assert(sizeof(b8) == 1);
 #include <core/log.h>
 #include <core/settings.h>
 #include <core/window.h>
+#include <core/file.h>
 #include <core/resource/shader.h>
 #include <core/resource/graphics.h>
 #include <core/graphics/vulkan.h>
@@ -83,5 +84,4 @@ static_assert(sizeof(b8) == 1);
 #include <core/graphics/renderer.h>
 #include <core/scene/scene.h>
 #include <core/input.h>
-#include <core/file.h>
 #include <core/metadata.h>

@@ -356,6 +356,8 @@ namespace resource::mesh
     mesh_t *create(const setup_t &setup);
     void destroy(mesh_t &mesh);
     mesh_t *find(u16 id);
+
+    u32 send_to_gpu(mesh_t **mesh, u32 mesh_count, setup_t **setup, const file::base_t *file);
 }
 
 
@@ -367,6 +369,8 @@ namespace resource::material
     material_t *create(const setup_t &setup);
     void destroy(material_t &material);
     material_t *find(u16 id);
+
+    b8 send_to_gpu(material_t **materials, u32 material_count);
 }
 
 
