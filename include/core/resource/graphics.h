@@ -9,13 +9,14 @@ namespace resource
     constexpr u32 gpu_transfer_work_count = 4;
 
     constexpr u16 interaction_attachment_image_id = 65000;
-    constexpr u16 depth_attachment_image_id = 65001;
-    constexpr u16 normal_attachment_image_id = 65002;
-    constexpr u16 color_attachment_image_id = 65003;
-    constexpr u16 material_attachment_image_id = 65004;
-    constexpr u16 mraos_attachment_image_id = 65005;
+    constexpr u16 interaction_attachment_image_id_N = 65010;
+    constexpr u16 depth_attachment_image_id = 65011;
+    constexpr u16 normal_attachment_image_id = 65012;
+    constexpr u16 color_attachment_image_id = 65013;
+    constexpr u16 material_attachment_image_id = 65014;
+    constexpr u16 mraos_attachment_image_id = 65015;
     constexpr u16 frame_data_buffer_id = 65000;
-    constexpr u16 frame_data_buffer_id_N = 65005;
+    constexpr u16 frame_data_buffer_id_N = 65010;
     constexpr u16 gpu_transfer_work_staging_buffer_id = 65006;
     constexpr u16 gpu_transfer_work_staging_buffer_id_N = 65016;
 }

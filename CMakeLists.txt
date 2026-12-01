@@ -64,6 +64,8 @@ add_executable(Delta ${SOURCES}
         include/game/metadata.h
         src/core/resource/gpu_transfer_work.cpp
         src/core/math/linear_color.cpp
+        include/core/scene/scene.h
+        include/core/input.h
 )
 
 

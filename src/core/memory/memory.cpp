@@ -10,53 +10,56 @@ namespace memory
 {
     void initialize()
     {
-        if (!linear_block::initialize(temporary_block_1, settings::memory::temporary_block_1_size, allocate_from_heap))
+        struct _init_t
         {
-            logger::critical_error(logger::code::initialize_temporary_memory_block_1, settings::memory::temporary_block_1_size);
-        }
-        if (!linear_block::initialize(temporary_block_2, settings::memory::temporary_block_2_size, allocate_from_heap))
+            union
+            {
+                void *ptr;
+                linear_block_t* b;
+                resource_pool_id16_t* p;
+                array_t* a;
+            };
+            u32 stride;
+            u32 size;
+            PFN_allocate_function allocate_function;
+            logger::code error;
+        };
+        constexpr u32 init_count = 13;
+        _init_t t[init_count];
+
+        t[0] = { .ptr = &temporary_block_1, .stride = 0, .size = settings::memory::temporary_block_1_size, .allocate_function = allocate_from_heap, .error = logger::code::initialize_memory_block };
+        t[1] = { .ptr = &temporary_block_2, .stride = 0, .size = settings::memory::temporary_block_2_size, .allocate_function = allocate_from_heap, .error = logger::code::initialize_memory_block };
+        t[2] = { .ptr = &core_block, .stride = 0, .size = settings::memory::core_block_size, .allocate_function = allocate_from_heap, .error = logger::code::initialize_memory_block };
+        t[3] = { .ptr = &resource::buffers, .stride = sizeof(resource::buffer_t), .size = settings::memory::buffer_resource_pool_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_resource_pool };
+        t[4] = { .ptr = &resource::images, .stride = sizeof(resource::image_t), .size = settings::memory::image_resource_pool_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_resource_pool };
+        t[5] = { .ptr = &resource::image_samplers, .stride = sizeof(resource::image_sampler_t), .size = settings::memory::image_sampler_resource_pool_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_resource_pool };
+        t[6] = { .ptr = &resource::shaders, .stride = sizeof(resource::shader_t), .size = settings::memory::shader_resource_pool_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_resource_pool };
+        t[7] = { .ptr = &resource::pipelines, .stride = sizeof(resource::pipeline_t), .size = settings::memory::pipeline_resource_pool_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_resource_pool };
+        t[8] = { .ptr = &resource::materials, .stride = sizeof(resource::material_t), .size = settings::memory::material_resource_pool_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_resource_pool };
+        t[9] = { .ptr = &resource::meshes, .stride = sizeof(resource::mesh_t), .size = settings::memory::mesh_resource_pool_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_resource_pool };
+        t[10] = { .ptr = &gpu_blocks, .stride = sizeof(gpu_block_t), .size = settings::memory::gpu_block_array_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_array };
+        t[11] = { .ptr = &free_allocations, .stride = sizeof(allocation_t), .size = settings::memory::free_allocation_array_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_array };
+        t[12] = { .ptr = &scene::lights, .stride = sizeof(scene::light_t), .size = settings::memory::scene_light_resource_pool_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_resource_pool };
+
+        for (u32 i = 0; i < init_count; ++i)
         {
-            logger::critical_error(logger::code::initialize_temporary_memory_block_2, settings::memory::temporary_block_2_size);
-        }
-        if (!linear_block::initialize(core_block, settings::memory::core_block_size, allocate_from_heap))
-        {
-            logger::critical_error(logger::code::initialize_core_memory_block, settings::memory::core_block_size);
-        }
-        if (!resource_pool::initialize(resource::buffers, sizeof(resource::buffer_t), settings::memory::buffer_resource_pool_size, allocate_from_core_block))
-        {
-            logger::critical_error(logger::code::initialize_buffer_resource_pool, settings::memory::buffer_resource_pool_size);
-        }
-        if (!resource_pool::initialize(resource::images, sizeof(resource::image_t), settings::memory::image_resource_pool_size, allocate_from_core_block))
-        {
-            logger::critical_error(logger::code::initialize_image_resource_pool, settings::memory::image_resource_pool_size);
-        }
-        if (!resource_pool::initialize(resource::image_samplers, sizeof(resource::image_sampler_t), settings::memory::image_sampler_resource_pool_size, allocate_from_core_block))
-        {
-            logger::critical_error(logger::code::initialize_image_sampler_resource_pool, settings::memory::image_sampler_resource_pool_size);
-        }
-        if (!resource_pool::initialize(resource::shaders, sizeof(resource::shader_t), settings::memory::shader_resource_pool_size, allocate_from_core_block))
-        {
-            logger::critical_error(logger::code::initialize_shader_resource_pool, settings::memory::shader_resource_pool_size);
-        }
-        if (!resource_pool::initialize(resource::pipelines, sizeof(resource::pipeline_t), settings::memory::pipeline_resource_pool_size, allocate_from_core_block))
-        {
-            logger::critical_error(logger::code::initialize_pipeline_resource_pool, settings::memory::pipeline_resource_pool_size);
-        }
-        if (!resource_pool::initialize(resource::materials, sizeof(resource::material_t), settings::memory::material_resource_pool_size, allocate_from_core_block))
-        {
-            logger::critical_error(logger::code::initialize_material_resource_pool, settings::memory::material_resource_pool_size);
-        }
-        if (!resource_pool::initialize(resource::meshes, sizeof(resource::mesh_t), settings::memory::mesh_resource_pool_size, allocate_from_core_block))
-        {
-            logger::critical_error(logger::code::initialize_mesh_resource_pool, settings::memory::mesh_resource_pool_size);
-        }
-        if (!array::initialize(gpu_blocks, sizeof(gpu_block_t), settings::memory::gpu_block_array_size, allocate_from_core_block))
-        {
-            logger::critical_error(logger::code::initialize_gpu_block_array, settings::memory::gpu_block_array_size);
-        }
-        if (!array::initialize(free_allocations, sizeof(allocation_t), settings::memory::free_allocation_array_size, allocate_from_core_block))
-        {
-            logger::critical_error(logger::code::initialize_free_allocation_array, settings::memory::free_allocation_array_size);
+            switch (t[i].error)
+            {
+                case logger::code::initialize_memory_block:
+                    if (!linear_block::initialize(*t[i].b, t[i].size, t[i].allocate_function))
+                        logger::critical_error(t[i].error, t[i].size);
+                    break;
+                case logger::code::initialize_resource_pool:
+                    if (!resource_pool::initialize(*t[i].p, t[i].stride, t[i].size, t[i].allocate_function))
+                        logger::critical_error(t[i].error, t[i].size);
+                    break;
+                case logger::code::initialize_array:
+                    if (!array::initialize(*t[i].a, t[i].stride, t[i].size, t[i].allocate_function))
+                        logger::critical_error(t[i].error, t[i].size);
+                    break;
+                default:
+                    break;
+            }
         }
     }
 

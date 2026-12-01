@@ -14,8 +14,7 @@ const uint color_attachment_image_idx = 0;
 const uint normal_attachment_image_idx = 1;
 const uint mraos_attachment_image_idx = 2;
 const uint material_attachment_image_idx = 3;
-const uint interaction_attachment_image_idx = 4;
-const uint depth_attachment_image_idx = 5;
+const uint depth_attachment_image_idx = 4;
 
 
 const float inverse_255 = 1.0 / 255.0;

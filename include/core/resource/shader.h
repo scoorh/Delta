@@ -11,12 +11,26 @@ namespace resource
     // ==================================================
     namespace shader
     {
+        //TODO:  duplicate of renderer::
+        constexpr u32 max_render_width = 1920;
+        constexpr u32 max_render_height = 1080;
+
+        constexpr u32 max_light_count = 1024;
+        constexpr u32 light_culling_tile_shift = 5; //4=16x16, 5=32x32, 6=64x64
+        constexpr u32 light_culling_tile_size = 1u << light_culling_tile_shift;
+        constexpr u32 light_culling_slice_count = 32;
+        constexpr u32 light_culling_max_grid_width = math::divide_round_up(max_render_width, light_culling_tile_size);
+        constexpr u32 light_culling_max_grid_height = math::divide_round_up(max_render_height, light_culling_tile_size);
+        constexpr u32 light_culling_max_tile_count = light_culling_max_grid_width * light_culling_max_grid_height;
+        constexpr u32 light_culling_max_cluster_count = light_culling_max_tile_count * light_culling_slice_count;
+        constexpr u32 light_culling_index_budget_per_cluster = 8;
+        constexpr u32 light_culling_max_light_index_capacity = light_culling_max_cluster_count * light_culling_index_budget_per_cluster;
+
         constexpr u32 color_attachment_image_idx = 0;
         constexpr u32 normal_attachment_image_idx = 1;
         constexpr u32 mraos_attachment_image_idx = 2;
         constexpr u32 material_attachment_image_idx = 3;
-        constexpr u32 interaction_attachment_image_idx = 4;
-        constexpr u32 depth_attachment_image_idx = 5;
+        constexpr u32 depth_attachment_image_idx = 4;
 
 
         // ==================================================
@@ -549,8 +563,6 @@ namespace resource
                 u32 resolution[2];
                 u32 grid_size[2];
                 u32 light_index_capacity;
-                u32 tile_shift;
-                u32 slice_count;
                 u32 light_count;
                 u32 directional_light_count;
                 f32 slice_scale;
@@ -598,8 +610,6 @@ namespace resource
                 u32 resolution[2];
                 u32 grid_size[2];
                 u32 light_index_capacity;
-                u32 tile_shift;
-                u32 slice_count;
                 u32 light_count;
                 u32 directional_light_count;
                 f32 slice_scale;

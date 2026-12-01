@@ -142,6 +142,11 @@ namespace memory::resource_pool
     void *allocate(resource_pool_t &p);
     void *allocate(resource_pool_id16_t &p, u16 id);
 
+    inline u32 size(const resource_pool_t &p) { return p.size; }
+    inline u32 size(const resource_pool_id16_t &p) { return size(p._); }
+    inline u32 max_used(const resource_pool_t &p) { return p.max_used; }
+    inline u32 max_used(const resource_pool_id16_t &p) { return max_used(p._); }
+
 
     template<typename T>
     T *allocate(resource_pool_t &p)

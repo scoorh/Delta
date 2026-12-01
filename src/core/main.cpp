@@ -9,6 +9,12 @@ int main()
     renderer::initialize();
 
     file::resource_package::load_everything("data/startup.package");
+    scene::camera.near_z = 0.1f;
+    scene::camera.far_z = 1000.0f;
+    scene::camera.fov = math::degree_to_radian(60.0f);
+    scene::camera.position = {{0.0f, 4.0f, -2.0f, 0.0f}};
+    scene::camera.rotation = math::quaternion::from_euler(0, 0, 0);
+
 
     window::show();
 

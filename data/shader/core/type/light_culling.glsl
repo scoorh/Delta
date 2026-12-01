@@ -2,6 +2,10 @@
 #define LIGHT_CULLING_GLSL
 
 
+const uint tile_shift = 5;
+const uint tile_size = 1 << tile_shift;
+const uint slice_count = 32;
+
 const uint invalid_light_offset = 0xffffffffu;
 
 
@@ -14,8 +18,6 @@ layout(push_constant) uniform push_constant_t
     uvec2 resolution;
     uvec2 grid_size;
     uint light_index_capacity;
-    uint tile_shift;
-    uint slice_count;
     uint light_count;
     uint directional_light_count;
     float slice_scale;

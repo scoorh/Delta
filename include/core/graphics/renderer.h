@@ -8,6 +8,8 @@ namespace renderer
 {
     constexpr u32 frames_in_flight = 2;
 
+    constexpr u32 max_render_width = 1920;
+    constexpr u32 max_render_height = 1080;
     constexpr u32 max_swapchain_image_count = 4;
 }
 
@@ -36,7 +38,7 @@ namespace renderer
         VkImage color;
         VkImage mraos;
         VkImage material;
-        VkImage interaction;
+        VkImage interaction[frames_in_flight];
         VkImage normal;
         VkImage depth;
     };
@@ -45,7 +47,7 @@ namespace renderer
         VkImageView color;
         VkImageView mraos;
         VkImageView material;
-        VkImageView interaction;
+        VkImageView interaction[frames_in_flight];
         VkImageView normal;
         VkImageView depth;
     };

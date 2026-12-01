@@ -65,6 +65,7 @@ namespace renderer
         VkPipelineStageFlags2 wait_semaphore_stage[4];
         u32 wait_semaphore_count = 0;
 
+
         begin_compute_commands(frame->mesh_culling_cmd_buffer);
         mesh_culling(frame, frame->mesh_culling_cmd_buffer);
         wait_semaphore_count = 1;
@@ -135,7 +136,7 @@ static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
 
     resource::image::layout_transition(attachment_image_barriers[4],
-                                       renderer::attachment_image.interaction, VK_IMAGE_ASPECT_COLOR_BIT,
+                                       renderer::attachment_image.interaction[frame - renderer::frames], VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
@@ -192,7 +193,7 @@ static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
     color_attachment_info[3].clearValue.color.float32[3] = 0.0f;
 
     color_attachment_info[4].sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    color_attachment_info[4].imageView = renderer::attachment_image_view.interaction;
+    color_attachment_info[4].imageView = renderer::attachment_image_view.interaction[frame - renderer::frames];
     color_attachment_info[4].imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
     color_attachment_info[4].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
     color_attachment_info[4].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -339,30 +340,14 @@ static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
     vulkan::vkCmdSetScissor(cmd, 0, 1, &scissor);
 
 
-    //TODO: remove
-    //TODO: move to some global frame config
-    constexpr u32 tile_shift = 5;
-    constexpr u32 tile_size = 1u << tile_shift;
-    constexpr u32 slice_count = 32;
-    f32 light_slice_far = 1000.0f;
-    f32 z_near = 0.1f;
-    u32 light_slice_count = 64;
-    u32 light_count = 7;
-    u32 directional_light_count = 0;
-    f32 camera_z_far = 1000.0f;
-    f32 camera_z_near = 0.1f;
-
     resource::pipeline_layout::light_accumulator::push_constant_t light_accumulator_push_constant;
-    light_accumulator_push_constant.light_count = light_count;
-    light_accumulator_push_constant.tile_shift = tile_shift;
-    light_accumulator_push_constant.slice_count = slice_count;
-    light_accumulator_push_constant.light_count = light_count;
-    light_accumulator_push_constant.directional_light_count = directional_light_count;
+    light_accumulator_push_constant.light_count = scene::light_count();
+    light_accumulator_push_constant.directional_light_count = scene::directional_light_count;
     light_accumulator_push_constant.resolution[0] = renderer::window_width;
     light_accumulator_push_constant.resolution[1] = renderer::window_height;
-    light_accumulator_push_constant.grid_size[0] = (renderer::window_width - 1u) / tile_size + 1u;
-    light_accumulator_push_constant.grid_size[1] = (renderer::window_height - 1u) / tile_size + 1u;
-    light_accumulator_push_constant.slice_scale = static_cast<f32>(slice_count - 1u) / math::log2(camera_z_far / camera_z_near);
+    light_accumulator_push_constant.grid_size[0] = (renderer::window_width - 1u) / resource::shader::light_culling_tile_size + 1u;
+    light_accumulator_push_constant.grid_size[1] = (renderer::window_height - 1u) / resource::shader::light_culling_tile_size + 1u;
+    light_accumulator_push_constant.slice_scale = static_cast<f32>(resource::shader::light_culling_slice_count - 1u) / math::log2(scene::camera.far_z / scene::camera.near_z);
     light_accumulator_push_constant.slice_inverse_scale = 1.0f / light_accumulator_push_constant.slice_scale;
     light_accumulator_push_constant.exposure = -3.0f;
 
@@ -395,30 +380,20 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
 {
     const auto gpu_transfer_work = frame->gpu_transfer_work;
 
-
-    math::quaternion_t camera_rotation;
-    f32 camera_near_z = 0.1f;
-    f32 camera_far_z = 1000.0f;
-    math::vector4_t camera_position = {0.0f, 4.0f, -2.0f, 0.0f};
-    camera_rotation = math::quaternion::from_euler(0, 0, 0);
-    //math::vector4_t camera_position = {15.0f, 20.0f, 15.0f, 0.0f};
-    //math::quaternion::from_euler(&camera_rotation, math::degree_to_radian(-39.23f), math::degree_to_radian(45.0f), 0.0f);
-
     const auto frame_data_uniform = resource::gpu_transfer_work::memory_pointer<resource::shader::frame_uniform_t>(*gpu_transfer_work);
     const auto frame_data_uniform_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
 
-
-    frame_data_uniform->camera_position = camera_position;
+    frame_data_uniform->camera_position = scene::camera.position;
     frame_data_uniform->viewport_size.width = (f32) renderer::window_width;
     frame_data_uniform->viewport_size.height = (f32) renderer::window_height;
     frame_data_uniform->ndc_scale.width = 2.0f / (f32) renderer::window_width;
     frame_data_uniform->ndc_scale.height = 2.0f / (f32) renderer::window_height;
-    frame_data_uniform->camera_near_z = camera_near_z;
-    frame_data_uniform->camera_far_z = camera_far_z;
+    frame_data_uniform->camera_near_z = scene::camera.near_z;
+    frame_data_uniform->camera_far_z = scene::camera.far_z;
 
-    frame_data_uniform->projection = math::matrix4x4::perspective((f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
-    frame_data_uniform->inverse_projection = math::matrix4x4::inverse_perspective((f32) renderer::window_width / (f32) renderer::window_height, math::degree_to_radian(60), camera_near_z);
-    frame_data_uniform->view = math::matrix4x4::look_at(camera_position, camera_rotation);
+    frame_data_uniform->projection = math::matrix4x4::perspective((f32) renderer::window_width / (f32) renderer::window_height, scene::camera.fov, scene::camera.near_z);
+    frame_data_uniform->inverse_projection = math::matrix4x4::inverse_perspective((f32) renderer::window_width / (f32) renderer::window_height, scene::camera.fov, scene::camera.near_z);
+    frame_data_uniform->view = math::matrix4x4::look_at(scene::camera.position, scene::camera.rotation);
     frame_data_uniform->view_projection = math::matrix4x4::multiply(frame_data_uniform->projection, frame_data_uniform->view);
 
 
@@ -835,7 +810,7 @@ static void readback_interaction_buffer(renderer::frame_t *frame)
     layout_transition_barrier_dependency_info.pImageMemoryBarriers = attachment_image_barriers;
 
     resource::image::layout_transition(attachment_image_barriers[0],
-                                       renderer::attachment_image.interaction, VK_IMAGE_ASPECT_COLOR_BIT,
+                                       renderer::attachment_image.interaction[frame - renderer::frames], VK_IMAGE_ASPECT_COLOR_BIT,
                                        VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
                                        VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_READ_BIT);
@@ -846,7 +821,7 @@ static void readback_interaction_buffer(renderer::frame_t *frame)
     resource::gpu_transfer_work_t::cmd_t transfer_cmd = {};
     transfer_cmd.attachment_readback.dst = gpu_transfer_work->src_buffer;
     transfer_cmd.attachment_readback.dst_offset = 0;
-    transfer_cmd.attachment_readback.src = renderer::attachment_image.interaction;
+    transfer_cmd.attachment_readback.src = renderer::attachment_image.interaction[frame - renderer::frames];
     transfer_cmd.attachment_readback.src_x_offset = 0;
     transfer_cmd.attachment_readback.src_y_offset = 0;
     transfer_cmd.attachment_readback.src_width = 1;
@@ -882,37 +857,6 @@ static void mesh_culling(renderer::frame_t *frame, VkCommandBuffer cmd)
     vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.mesh_culling.layout, 0, resource::pipeline_layout::mesh_culling::descriptor_count, frame->descriptor_set.mesh_culling_array, 0, nullptr);
     vulkan::vkCmdPushConstants(cmd, frame->pipeline.mesh_culling.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(mesh_culling_push_constant), &mesh_culling_push_constant);
     vulkan::vkCmdDispatch(cmd, (mesh_culling_push_constant.indirect_draw_cmd_count + frame->pipeline.compute_wave_size - 1) / frame->pipeline.compute_wave_size, 1, 1);
-
-    VkBufferMemoryBarrier2 buffer_memory_barrier[2] = {};
-    VkDependencyInfo barrier_dependency_info = {};
-
-    buffer_memory_barrier[0].sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
-    buffer_memory_barrier[0].srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
-    buffer_memory_barrier[0].srcAccessMask = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT;
-    buffer_memory_barrier[0].dstStageMask = VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
-    buffer_memory_barrier[0].dstAccessMask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
-    buffer_memory_barrier[0].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    buffer_memory_barrier[0].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    buffer_memory_barrier[0].buffer = frame->data_buffer;
-    buffer_memory_barrier[0].offset = frame->data_offset.mesh_instance_indices;
-    buffer_memory_barrier[0].size = sizeof(resource::shader::mesh_instance_index_t) * mesh_culling_push_constant.instance_count;
-
-    buffer_memory_barrier[1].sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
-    buffer_memory_barrier[1].srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
-    buffer_memory_barrier[1].srcAccessMask = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT;
-    buffer_memory_barrier[1].dstStageMask = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT;
-    buffer_memory_barrier[1].dstAccessMask = VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT;
-    buffer_memory_barrier[1].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    buffer_memory_barrier[1].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    buffer_memory_barrier[1].buffer = frame->data_buffer;
-    buffer_memory_barrier[1].offset = frame->data_offset.mesh_indirect_draw_cmds;
-    buffer_memory_barrier[1].size = sizeof(resource::shader::mesh_indirect_draw_cmd_t) * mesh_culling_push_constant.indirect_draw_cmd_count;
-
-    barrier_dependency_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
-    barrier_dependency_info.bufferMemoryBarrierCount = 2;
-    barrier_dependency_info.pBufferMemoryBarriers = buffer_memory_barrier;
-
-    vulkan::vkCmdPipelineBarrier2(cmd, &barrier_dependency_info);
 }
 
 
@@ -946,6 +890,10 @@ static void dispatch_light_compaction(VkCommandBuffer cmd, const u32 tile_count,
 
 static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
 {
+    if (scene::light_count() == 0)
+        return;
+
+
     VkBufferMemoryBarrier2 buffer_memory_barrier[2] = {};
     VkDependencyInfo barrier_dependency_info = {};
     for (u32 i = 0; i < 2; ++i)
@@ -962,57 +910,24 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
     barrier_dependency_info.bufferMemoryBarrierCount = 2;
     barrier_dependency_info.pBufferMemoryBarriers = buffer_memory_barrier;
 
-
-    //TODO:  remove
-    f32 camera_z_near = 0.1f;
-    f32 camera_z_far = 1000.0f;
-    u32 light_count = 7;
-    u32 directional_light_count = 0;
-
-    //TODO: move to some global frame config
-    constexpr u32 max_render_width = 1920;
-    constexpr u32 max_render_height = 1080;
-    constexpr u32 min_tile_shift = 5; //4=16x16, 5=32x32, 6=64x64
-    constexpr u32 min_tile_size = 1u << min_tile_shift;
-    constexpr u32 tile_shift = 5;
-    constexpr u32 tile_size = 1u << tile_shift;
-    constexpr u32 slice_count = 32;
-    constexpr u32 light_index_budget_per_cluster = 8;
-    const u32 max_grid_width = math::divide_round_up(max_render_width, min_tile_size);
-    const u32 max_grid_height = math::divide_round_up(max_render_height, min_tile_size);
-    const u32 max_tile_count = max_grid_width * max_grid_height;
-    constexpr u32 max_slice_count = 32;
-    const u32 max_cluster_count = max_tile_count * max_slice_count;
-
-
-
     resource::pipeline_layout::light_preparation::push_constant_t light_preparation_push_constant = {};
     resource::pipeline_layout::light_culling::push_constant_t light_culling_push_constant = {};
 
-    light_preparation_push_constant.light_count = light_count;
-    light_culling_push_constant.light_index_capacity = max_cluster_count * light_index_budget_per_cluster;
-    light_culling_push_constant.tile_shift = tile_shift;
-    light_culling_push_constant.slice_count = slice_count;
-    light_culling_push_constant.light_count = light_count;
-    light_culling_push_constant.directional_light_count = directional_light_count;
+    light_preparation_push_constant.light_count = scene::light_count();
+    light_culling_push_constant.light_index_capacity = resource::shader::light_culling_max_light_index_capacity;
+    light_culling_push_constant.light_count = scene::light_count();
+    light_culling_push_constant.directional_light_count = scene::directional_light_count;
     light_culling_push_constant.resolution[0] = renderer::window_width;
     light_culling_push_constant.resolution[1] = renderer::window_height;
-    light_culling_push_constant.grid_size[0] = (renderer::window_width - 1u) / tile_size + 1u;
-    light_culling_push_constant.grid_size[1] = (renderer::window_height - 1u) / tile_size + 1u;
-    light_culling_push_constant.slice_scale = static_cast<f32>(slice_count - 1u) / math::log2(camera_z_far / camera_z_near);;
+    light_culling_push_constant.grid_size[0] = (renderer::window_width - 1u) / resource::shader::light_culling_tile_size + 1u;
+    light_culling_push_constant.grid_size[1] = (renderer::window_height - 1u) / resource::shader::light_culling_tile_size + 1u;
+    light_culling_push_constant.slice_scale = static_cast<f32>(resource::shader::light_culling_slice_count - 1u) / math::log2(scene::camera.far_z / scene::camera.near_z);
     light_culling_push_constant.slice_inverse_scale = 1.0f / light_culling_push_constant.slice_scale;
+
     const u32 tile_count = light_culling_push_constant.grid_size[0] * light_culling_push_constant.grid_size[1];
-    const u32 cluster_count = tile_count * slice_count;
-
-
-    constexpr u32 max_light_count = 1024;
-    assert(light_count < max_light_count);
-    assert(tile_shift >= min_tile_shift);
-    assert(slice_count > 0);
-    assert(tile_count > 0);
-    assert(slice_count <= max_slice_count);
-    assert(cluster_count <= max_cluster_count);
-    assert((u64)max_cluster_count * max_light_count <= 0xffffffffU);
+    const u32 cluster_count = tile_count * resource::shader::light_culling_slice_count;
+    assert(cluster_count <= resource::shader::light_culling_max_cluster_count);
+    assert((u64)resource::shader::light_culling_max_cluster_count * resource::shader::max_light_count <= 0xffffffffU);
 
 
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.handle);
@@ -1031,7 +946,7 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_slice_culling.handle);
     vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_slice_culling.layout, 0, resource::pipeline_layout::light_culling::descriptor_count, frame->descriptor_set.light_culling_array, 0, nullptr);
     vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_slice_culling.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(light_culling_push_constant), &light_culling_push_constant);
-    dispatch_light_culling(cmd, slice_count, frame->pipeline.max_workgroup_size_x, frame->pipeline.max_workgroup_size_y);
+    dispatch_light_culling(cmd, resource::shader::light_culling_slice_count, frame->pipeline.max_workgroup_size_x, frame->pipeline.max_workgroup_size_y);
 
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_tile_culling.handle);
     vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_tile_culling.layout, 0, resource::pipeline_layout::light_culling::descriptor_count, frame->descriptor_set.light_culling_array, 0, nullptr);
@@ -1041,7 +956,7 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
 
     buffer_memory_barrier[0].buffer = frame->data_buffer;
     buffer_memory_barrier[0].offset = frame->data_offset.light_slice_masks;
-    buffer_memory_barrier[0].size = slice_count * sizeof(u32);
+    buffer_memory_barrier[0].size = resource::shader::light_culling_slice_count * sizeof(u32);
     buffer_memory_barrier[1].buffer = frame->data_buffer;
     buffer_memory_barrier[1].offset = frame->data_offset.light_tile_masks;
     buffer_memory_barrier[1].size = tile_count * sizeof(u32);
@@ -1051,7 +966,7 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_cluster_compaction.handle);
     vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_cluster_compaction.layout, 0, resource::pipeline_layout::light_culling::descriptor_count, frame->descriptor_set.light_culling_array, 0, nullptr);
     vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_cluster_compaction.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(light_culling_push_constant), &light_culling_push_constant);
-    dispatch_light_compaction(cmd, tile_count, slice_count, frame->pipeline.max_workgroup_size_x, frame->pipeline.max_workgroup_size_y);
+    dispatch_light_compaction(cmd, tile_count, resource::shader::light_culling_slice_count, frame->pipeline.max_workgroup_size_x, frame->pipeline.max_workgroup_size_y);
 }
 
 
