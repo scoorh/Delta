@@ -66,6 +66,7 @@ namespace resource::mesh
                 goto end;
             }
 
+            u32 this_transfer_count = 0;
             while (remaining > 0)
             {
                 u32 i = mesh_count - remaining;
@@ -79,8 +80,10 @@ namespace resource::mesh
                     break;
 
                 --remaining;
+                ++this_transfer_count;
 
                 file::base::move_pointer(file, s->package_data_offset);
+
                 cmd.buffer.dst = m->position_vertex_buffer;
                 cmd.buffer.dst_offset = m->position_vertex_buffer_offset;
                 cmd.buffer.src_offset = gpu_transfer_work->used_memory;
@@ -111,6 +114,7 @@ namespace resource::mesh
 
             if (!gpu_transfer_work::submit(*gpu_transfer_work, false))
             {
+                remaining += this_transfer_count;
                 goto end;
             }
             gpu_transfer_work::unbook(*gpu_transfer_work);
