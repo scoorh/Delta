@@ -1,5 +1,4 @@
 #include <core/types.h>
-#include <string.h>
 
 
 static u32 get_device_host_local_memory_type(u32 bits);

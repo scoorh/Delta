@@ -14,6 +14,7 @@ layout(push_constant) uniform push_constant_t
     float slice_inverse_scale;
 #ifdef light_accumulator_pipeline_layout
     float hdr_exposure;
+    vec2 output_to_render_scale;
 #endif
 };
 

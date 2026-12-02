@@ -16,6 +16,12 @@ ATTRIBUTES = struct.Struct("<4h")  # Octahedral normal XY, then UV, both SNORM16
 INDEX = struct.Struct("<H")
 
 
+def to_engine_space(vector):
+    # Blender +Z up and -Y forward become engine +Y up and -Z forward.
+    x, y, z = vector
+    return -x, z, y
+
+
 def encode_octahedral_normal(normal):
     x, y, z = normal
     scale = abs(x) + abs(y) + abs(z)
@@ -86,8 +92,8 @@ def write_mesh(obj, destination):
 
     with destination.open("wb") as output:
         output.write(HEADER.pack(len(vertices), len(indices), POSITION.size, ATTRIBUTES.size, INDEX.size))
-        output.write(b"".join(POSITION.pack(x, z, -y) for (x, y, z), _, _ in vertices))
-        output.write(b"".join(pack_attributes(normal, uv) for _, normal, uv in vertices))
+        output.write(b"".join(POSITION.pack(*to_engine_space(position)) for position, _, _ in vertices))
+        output.write(b"".join(pack_attributes(to_engine_space(normal), uv) for _, normal, uv in vertices))
         output.write(b"".join(INDEX.pack(index) for index in indices))
 
 

@@ -361,6 +361,7 @@ namespace resource::mesh
     void destroy(mesh_t &mesh);
     mesh_t *find(u16 id);
 
+    // Reorders both arrays together and returns the length of the successfully submitted prefix.
     u32 send_to_gpu(mesh_t **mesh, u32 mesh_count, setup_t **setup, const file::base_t *file);
 }
 

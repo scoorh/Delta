@@ -63,8 +63,10 @@ static_assert(sizeof(b8) == 1);
 //TODO:  check for avx2 support
 #include <immintrin.h>
 #include <avxintrin.h>
+#ifndef NDEBUG
 #include <cstdio>
-#include <stdint.h>
+#endif
+#include <cstdint>
 #include <cmath>
 #include <cassert>
 #include <vulkan/vulkan.h>

@@ -24,6 +24,8 @@ static void mesh_culling(renderer::frame_t *frame, VkCommandBuffer cmd);
 static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd);
 static void submit_compute_commands(VkCommandBuffer cmd, VkFence signal_fence, VkSemaphore signal_semaphore, VkSemaphore *wait_for_semaphore, VkPipelineStageFlags2 *wait_stage, u32 wait_semaphore_count);
 
+static VkExtent2D render_extent();
+
 
 namespace renderer
 {
@@ -56,11 +58,14 @@ namespace renderer
         if (!acquire_swapchain_image(frame))
             return;
 
+
         const u32 image_idx = frame->acquired_swapchain_image_idx;
         assert(image_idx < swapchain_image_count);
         const VkSemaphore present_wait_semaphore = swapchain_present_wait_semaphores[image_idx];
 
+
         reset_commands(frame);
+
 
         transfer_frame_data(frame);
 
@@ -104,8 +109,20 @@ namespace renderer
 }
 
 
+static VkExtent2D render_extent()
+{
+    return {
+        math::min(renderer::window_width, renderer::max_render_width),
+        math::min(renderer::window_height, renderer::max_render_height)
+    };
+}
+
+
 static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
 {
+    const auto extent = render_extent();
+
+
     constexpr u32 attachment_image_barrier_count = 6;
     VkImageMemoryBarrier2 attachment_image_barriers[attachment_image_barrier_count] = {};
     VkDependencyInfo layout_transition_barrier_dependency_info = {};
@@ -218,8 +235,7 @@ static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
 
     VkRenderingInfo rendering_info = {};
     rendering_info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-    rendering_info.renderArea.extent.width = renderer::window_width;
-    rendering_info.renderArea.extent.height = renderer::window_height;
+    rendering_info.renderArea.extent = extent;
     rendering_info.layerCount = 1;
     rendering_info.colorAttachmentCount = layout::color_attachment_count;
     rendering_info.pColorAttachments = color_attachment_info;
@@ -231,10 +247,9 @@ static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
     VkRect2D scissor = {};
     VkViewport viewport = {};
 
-    scissor.extent.width = renderer::window_width;
-    scissor.extent.height = renderer::window_height;
-    viewport.width = (f32)renderer::window_width;
-    viewport.height = (f32)renderer::window_height;
+    scissor.extent = extent;
+    viewport.width = (f32)extent.width;
+    viewport.height = (f32)extent.height;
     viewport.maxDepth = 1.0f;
 
     vulkan::vkCmdSetViewport(cmd, 0, 1, &viewport);
@@ -269,6 +284,9 @@ static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
 
 static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
 {
+    const auto extent = render_extent();
+
+
     constexpr u32 attachment_image_barrier_count = 6;
     VkImageMemoryBarrier2 attachment_image_barriers[attachment_image_barrier_count] = {};
     VkDependencyInfo layout_transition_barrier_dependency_info = {};
@@ -350,16 +368,18 @@ static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
     vulkan::vkCmdSetScissor(cmd, 0, 1, &scissor);
 
 
-    resource::pipeline_layout::light_accumulator::push_constant_t light_accumulator_push_constant;
+    resource::pipeline_layout::light_accumulator::push_constant_t light_accumulator_push_constant = {};
     light_accumulator_push_constant.light_count = scene::light_count();
     light_accumulator_push_constant.directional_light_count = scene::directional_light_count;
-    light_accumulator_push_constant.resolution[0] = renderer::window_width;
-    light_accumulator_push_constant.resolution[1] = renderer::window_height;
-    light_accumulator_push_constant.grid_size[0] = (renderer::window_width - 1u) / resource::shader::light_culling_tile_size + 1u;
-    light_accumulator_push_constant.grid_size[1] = (renderer::window_height - 1u) / resource::shader::light_culling_tile_size + 1u;
+    light_accumulator_push_constant.resolution[0] = extent.width;
+    light_accumulator_push_constant.resolution[1] = extent.height;
+    light_accumulator_push_constant.grid_size[0] = math::divide_round_up(extent.width, resource::shader::light_culling_tile_size);
+    light_accumulator_push_constant.grid_size[1] = math::divide_round_up(extent.height, resource::shader::light_culling_tile_size);
     light_accumulator_push_constant.slice_scale = (f32)(resource::shader::light_culling_slice_count - 1u) / math::log2(scene::main_camera.far_z / scene::main_camera.near_z);
     light_accumulator_push_constant.slice_inverse_scale = 1.0f / light_accumulator_push_constant.slice_scale;
     light_accumulator_push_constant.exposure = -3.0f;
+    light_accumulator_push_constant.output_to_render_scale[0] = (f32)extent.width / (f32)renderer::window_width;
+    light_accumulator_push_constant.output_to_render_scale[1] = (f32)extent.height / (f32)renderer::window_height;
 
 
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, frame->pipeline.light_accumulator.handle);
@@ -388,6 +408,9 @@ static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
 
 static void transfer_frame_uniform(renderer::frame_t *frame)
 {
+    const auto extent = render_extent();
+
+
     assert(renderer::window_width > 0 && renderer::window_height > 0);
     assert(math::is_finite(scene::main_camera.far_z) && scene::main_camera.far_z > scene::main_camera.near_z);
     const auto gpu_transfer_work = frame->gpu_transfer_work;
@@ -396,10 +419,10 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     const auto frame_data_uniform_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
 
     frame_data_uniform->camera_position = scene::main_camera.position;
-    frame_data_uniform->viewport_size.width = (f32) renderer::window_width;
-    frame_data_uniform->viewport_size.height = (f32) renderer::window_height;
-    frame_data_uniform->ndc_scale.width = 2.0f / (f32) renderer::window_width;
-    frame_data_uniform->ndc_scale.height = 2.0f / (f32) renderer::window_height;
+    frame_data_uniform->viewport_size.width = (f32)extent.width;
+    frame_data_uniform->viewport_size.height = (f32)extent.height;
+    frame_data_uniform->ndc_scale.width = 2.0f / (f32)extent.width;
+    frame_data_uniform->ndc_scale.height = 2.0f / (f32)extent.height;
     frame_data_uniform->camera_near_z = scene::main_camera.near_z;
     frame_data_uniform->camera_far_z = scene::main_camera.far_z;
 
@@ -535,11 +558,15 @@ static void transfer_frame_data(renderer::frame_t *frame)
 {
     const auto gpu_transfer_work = frame->gpu_transfer_work;
 
-    resource::gpu_transfer_work::begin(*gpu_transfer_work);
+    if (!resource::gpu_transfer_work::begin(*gpu_transfer_work))
+        logger::critical_error(logger::code::frame_data_transfer, 0);
+
     readback_interaction_buffer(frame);
     transfer_frame_uniform(frame);
     vulkan::vkCmdFillBuffer(gpu_transfer_work->cmd_buffer, frame->data_buffer, frame->data_offset.light_index_counter, sizeof(u32), 0);
-    resource::gpu_transfer_work::submit(*gpu_transfer_work, true);
+
+    if (!resource::gpu_transfer_work::submit(*gpu_transfer_work, true))
+        logger::critical_error(logger::code::frame_data_transfer, 0);
 }
 
 
@@ -781,6 +808,9 @@ static void dispatch_light_compaction(VkCommandBuffer cmd, const u32 tile_count,
 
 static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
 {
+    const auto extent = render_extent();
+
+
     VkBufferMemoryBarrier2 buffer_memory_barrier[2] = {};
     VkDependencyInfo barrier_dependency_info = {};
     for (u32 i = 0; i < 2; ++i)
@@ -806,10 +836,10 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
     light_culling_push_constant.light_index_capacity = resource::shader::light_culling_max_light_index_capacity;
     light_culling_push_constant.light_count = scene::light_count();
     light_culling_push_constant.directional_light_count = scene::directional_light_count;
-    light_culling_push_constant.resolution[0] = renderer::window_width;
-    light_culling_push_constant.resolution[1] = renderer::window_height;
-    light_culling_push_constant.grid_size[0] = (renderer::window_width - 1u) / resource::shader::light_culling_tile_size + 1u;
-    light_culling_push_constant.grid_size[1] = (renderer::window_height - 1u) / resource::shader::light_culling_tile_size + 1u;
+    light_culling_push_constant.resolution[0] = extent.width;
+    light_culling_push_constant.resolution[1] = extent.height;
+    light_culling_push_constant.grid_size[0] = math::divide_round_up(extent.width, resource::shader::light_culling_tile_size);
+    light_culling_push_constant.grid_size[1] = math::divide_round_up(extent.height, resource::shader::light_culling_tile_size);
     light_culling_push_constant.slice_scale = (f32)(resource::shader::light_culling_slice_count - 1u) / math::log2(scene::main_camera.far_z / scene::main_camera.near_z);
     light_culling_push_constant.slice_inverse_scale = 1.0f / light_culling_push_constant.slice_scale;
 

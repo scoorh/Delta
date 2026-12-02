@@ -2,6 +2,7 @@
 
 
 static b8 create(resource::mesh_t &mesh, const resource::mesh::setup_t &setup);
+static u32 upload_size(const resource::mesh::setup_t &setup);
 
 
 namespace resource::mesh
@@ -47,15 +48,13 @@ namespace resource::mesh
 
     u32 send_to_gpu(mesh_t **mesh, const u32 mesh_count, setup_t **setup, const file::base_t *file)
     {
-        if (mesh_count == 0)
-            return 0;
-
-
+        const u32 staging_capacity = settings::memory::gpu_transfer_work_buffer_size;
         gpu_transfer_work_t::cmd_t cmd = {};
         gpu_transfer_work_t *gpu_transfer_work = nullptr;
 
-        u32 remaining = mesh_count;
-        while (remaining > 0)
+        u32 next_mesh = 0;
+        u32 upload_end = mesh_count;
+        while (next_mesh < upload_end)
         {
             gpu_transfer_work = gpu_transfer_work::book();
             if (nullptr == gpu_transfer_work)
@@ -67,25 +66,25 @@ namespace resource::mesh
                 goto end;
             }
 
-            u32 this_transfer_count = 0;
-            while (remaining > 0)
+            const u32 batch_start = next_mesh;
+            while (next_mesh < upload_end)
             {
-                u32 i = mesh_count - remaining;
-                auto s = setup[i];
-                auto m = mesh[i];
+                const auto s = setup[next_mesh];
+                const u32 size = upload_size(*s);
 
-                u32 mem_req = s->vertex_count * s->position_vertex_size +
-                              s->vertex_count * s->attribute_vertex_size +
-                              s->index_count * s->index_size;
-                if (gpu_transfer_work->used_memory + mem_req > settings::memory::gpu_transfer_work_buffer_size)
+                if (size > staging_capacity - gpu_transfer_work->used_memory)
                 {
-                    //TODO:  if this_transfer_count == 0 and mesh too big then infinite loop
-                    //       wrong meshes can be released as we use  mesh_count - remaining  as first index
-                    break;
+                    if (size <= staging_capacity)
+                        break;
+
+                    --upload_end;
+                    memory::swap(mesh[next_mesh], mesh[upload_end]);
+                    memory::swap(setup[next_mesh], setup[upload_end]);
+                    continue;
                 }
 
-                --remaining;
-                ++this_transfer_count;
+                const auto m = mesh[next_mesh];
+                ++next_mesh;
 
                 file::base::move_pointer(file, s->package_data_offset);
 
@@ -117,18 +116,27 @@ namespace resource::mesh
                 file::base::read_binary(file, gpu_transfer_work->src_memory + cmd.buffer.src_offset, cmd.buffer.src_size);
             }
 
-            if (!gpu_transfer_work::submit(*gpu_transfer_work, false))
+            if (next_mesh != batch_start && !gpu_transfer_work::submit(*gpu_transfer_work, false))
             {
-                remaining += this_transfer_count;
+                next_mesh = batch_start;
                 goto end;
             }
             gpu_transfer_work::unbook(*gpu_transfer_work);
+            gpu_transfer_work = nullptr;
         }
     end:
         if (gpu_transfer_work)
             gpu_transfer_work::unbook(*gpu_transfer_work);
-        return mesh_count - remaining;
+        return next_mesh;
     }
+}
+
+
+static u32 upload_size(const resource::mesh::setup_t &setup)
+{
+    return setup.vertex_count * setup.position_vertex_size +
+           setup.vertex_count * setup.attribute_vertex_size +
+           setup.index_count * setup.index_size;
 }
 
 

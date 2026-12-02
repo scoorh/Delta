@@ -9,18 +9,18 @@
 #include "../type/image.glsl"
 
 
-vec3 evaluate_clustered_local_lights(surface_t surface, float depth);
+vec3 evaluate_clustered_local_lights(surface_t surface, ivec2 pixel, float depth);
 vec3 evaluate_all_local_lights(surface_t surface);
 vec3 evaluate_directional_lights(surface_t surface);
 vec3 evaluate_local_light(surface_t surface, uint light_idx);
 //vec2 outline_line_filter(ivec2 center_pixel, ivec2 image_size, uint center_material_idx);
 
-void debug_output(surface_t surface, float depth);
+void debug_output(surface_t surface, ivec2 pixel, float depth);
 
 
 void main()
 {
-    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    ivec2 pixel = min(ivec2(gl_FragCoord.xy * output_to_render_scale), ivec2(resolution) - 1);
 
     float depth = texel_fetch(depth_attachment_image_idx, pixel).r;
     if (depth == 0.0)
@@ -31,7 +31,7 @@ void main()
     }
 
     surface_t surface;
-    surface.position = reconstruct_position_vs(gl_FragCoord.xy, depth);
+    surface.position = reconstruct_position_vs(vec2(pixel) + 0.5, depth);
     surface.view_direction = normalize(-surface.position);
     surface.normal = decode_octahedral_normal(texel_fetch(normal_attachment_image_idx, pixel).rg);
     surface.albedo = texel_fetch(color_attachment_image_idx, pixel).rgb;
@@ -48,7 +48,7 @@ void main()
     surface.NoV = clamp(dot(surface.normal, surface.view_direction), 0.0, 1.0);
     surface.visibility_mad = vec2(2.0 * surface.NoV * (1.0 - surface.roughness2) + surface.roughness2, surface.NoV * surface.roughness2);
 
-    vec3 direct = evaluate_directional_lights(surface) + evaluate_clustered_local_lights(surface, depth);
+    vec3 direct = evaluate_directional_lights(surface) + evaluate_clustered_local_lights(surface, pixel, depth);
     vec3 ambient = surface.albedo * (1.0 - surface.metallic) * surface.ao * 0.03;
     vec3 hdr_color = direct + ambient;
     hdr_color *= exp2(hdr_exposure);
@@ -57,7 +57,7 @@ void main()
     set_color_attachment(vec4(ldr_color, 1.0));
 
 
-    debug_output(surface, depth);
+    debug_output(surface, pixel, depth);
 
 
     /*
@@ -73,10 +73,10 @@ void main()
 }
 
 
-void debug_output(surface_t surface, float depth)
+void debug_output(surface_t surface, ivec2 pixel, float depth)
 {
 #if light_accumulator_debug == 1
-    uint cluster_idx = fragment_light_cluster_index(gl_FragCoord.xy, depth);
+    uint cluster_idx = fragment_light_cluster_index(vec2(pixel), depth);
     light_cluster_t cluster = light_clusters[cluster_idx];
     if (cluster.offset == invalid_light_offset)
     {
@@ -98,7 +98,7 @@ void debug_output(surface_t surface, float depth)
     set_color_attachment(vec4(light_accumulator_debug_colors[min(cluster.count, last_color)], 1.0));
 
 
-    vec3 clustered = evaluate_clustered_local_lights(surface, depth);
+    vec3 clustered = evaluate_clustered_local_lights(surface, pixel, depth);
     vec3 brute_force = evaluate_all_local_lights(surface);
 
     vec3 difference = abs(clustered - brute_force);
@@ -166,9 +166,9 @@ vec3 evaluate_all_local_lights(surface_t surface)
 }
 
 
-vec3 evaluate_clustered_local_lights(surface_t surface, float depth)
+vec3 evaluate_clustered_local_lights(surface_t surface, ivec2 pixel, float depth)
 {
-    uint cluster_idx = fragment_light_cluster_index(gl_FragCoord.xy, depth);
+    uint cluster_idx = fragment_light_cluster_index(vec2(pixel), depth);
 
     light_cluster_t cluster = light_clusters[cluster_idx];
     if (cluster.offset == invalid_light_offset)

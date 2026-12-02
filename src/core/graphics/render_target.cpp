@@ -111,8 +111,8 @@ static void create_other_attachments()
 {
     resource::image::setup_t image_setup = {};
     image_setup.gpu_local_memory = true;
-    image_setup.width = renderer::window_width;
-    image_setup.height = renderer::window_height;
+    image_setup.width = renderer::max_render_width;
+    image_setup.height = renderer::max_render_height;
 
     struct _init_t
     {

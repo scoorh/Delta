@@ -601,6 +601,7 @@ namespace resource
                 f32 slice_scale;
                 f32 slice_inverse_scale;
                 f32 exposure;
+                f32 output_to_render_scale[2];
             };
         }
 

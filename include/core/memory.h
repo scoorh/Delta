@@ -292,6 +292,15 @@ namespace memory
 
 
     template<typename T>
+    constexpr void swap(T &first, T &second)
+    {
+        const T temp = first;
+        first = second;
+        second = temp;
+    }
+
+
+    template<typename T>
     T *allocate_from_temporary_block_1(const u32 count = 1)
     {
         return linear_block::allocate<T>(temporary_block_1, count);

@@ -251,6 +251,7 @@ namespace file::resource_package
             result = false;
             for (u32 i = failure_at; i < created_meshes_count; ++i)
             {
+                logger::error(logger::code::mesh_gpu_upload_failed, (u32)created_meshes_setups[i]->id);
                 resource::mesh::destroy(*created_meshes[i]);
             }
         }

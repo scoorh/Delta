@@ -82,6 +82,8 @@ namespace metadata::resource_package
     constexpr u32 light_tile_culling_cs_id = 9;
     constexpr u32 light_slice_culling_cs_id = 10;
     constexpr u32 light_cluster_compaction_cs_id = 11;
+    constexpr u32 draw_ui_vs_id = 12;
+    constexpr u32 draw_ui_fs_id = 13;
 
     // ==================================================
     // pipeline
@@ -94,6 +96,7 @@ namespace metadata::resource_package
     constexpr u32 light_tile_culling_pipeline_id = 6;
     constexpr u32 light_slice_culling_pipeline_id = 7;
     constexpr u32 light_cluster_compaction_pipeline_id = 8;
+    constexpr u32 draw_ui_pipeline_id = 9;
 }
 
 

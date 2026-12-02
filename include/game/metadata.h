@@ -10,17 +10,6 @@
 namespace metadata::resource_package
 {
     // ==================================================
-    // shader
-    // ==================================================
-    constexpr u32 default_draw_ui_vs_id = 202;
-    constexpr u32 default_draw_ui_fs_id = 203;
-
-    // ==================================================
-    // pipeline
-    // ==================================================
-    constexpr u32 default_draw_ui_pipeline_id = 201;
-
-    // ==================================================
     // buffer
     // ==================================================
     constexpr u32 character_index_buffer_id = 1;
