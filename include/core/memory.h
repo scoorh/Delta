@@ -250,7 +250,7 @@ namespace memory::linear_block
         if (count > (~u32{0}) / sizeof(T))
             return nullptr;
 
-        return (T *) allocate(ptr, static_cast<u32>(sizeof(T) * count), alignof(T));
+        return (T *) allocate(ptr, (u32)(sizeof(T) * count), alignof(T));
     }
 }
 

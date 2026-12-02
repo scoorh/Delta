@@ -60,6 +60,7 @@ namespace logger
         missing_index_buffer,
         missing_position_vertex_buffer,
         missing_attribute_vertex_buffer,
+        mesh_buffer_stride_mismatch,
         reserve_index_buffer_space,
         reserve_position_vertex_buffer_space,
         reserve_attribute_vertex_buffer_space,

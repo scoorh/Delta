@@ -243,10 +243,12 @@ layout(set = _set_, binding = _binding_) buffer _access_ mesh_vertex_ssbo_array_
          uintBitsToFloat(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 3 + 2]), \
          1.0)
 
+// Each attribute vertex has two words: an octahedral SNORM16 normal and SNORM16 UVs.
 #define local_normal_vec3(ssbo_idx) \
-    vec3(uintBitsToFloat(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 5]), \
-         uintBitsToFloat(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 5 + 1]), \
-         uintBitsToFloat(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 5 + 2]))
+    decode_octahedral_normal(unpackSnorm2x16(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 2]))
+
+#define local_uv_vec2(ssbo_idx) \
+    unpackSnorm2x16(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 2 + 1])
 #endif
 
 

@@ -24,8 +24,8 @@ namespace timer
             return;
         }
 
-        seconds_per_tick = 1.0 / static_cast<f64>(frequency.QuadPart);
-        counter_frequency = static_cast<u64>(frequency.QuadPart);
+        seconds_per_tick = 1.0 / (f64)frequency.QuadPart;
+        counter_frequency = (u64)frequency.QuadPart;
         previous_tick = current_tick.QuadPart;
         physics_tick_remainder = 0;
         physics_steps_this_frame = 0;
@@ -56,9 +56,9 @@ namespace timer
         if (tick_difference < 0)
             return 0.0f;
 
-        u64 elapsed_ticks = static_cast<u64>(tick_difference);
+        u64 elapsed_ticks = (u64)tick_difference;
 
-        const u64 max_elapsed_ticks = static_cast<u64>(counter_frequency * max_delta_seconds);
+        const u64 max_elapsed_ticks = (u64)(counter_frequency * max_delta_seconds);
 
         if (elapsed_ticks > max_elapsed_ticks)
             elapsed_ticks = max_elapsed_ticks;
@@ -70,7 +70,7 @@ namespace timer
         if (physics_steps_this_frame > max_physics_steps)
             physics_steps_this_frame = max_physics_steps;
 
-        return static_cast<f32>(static_cast<f64>(elapsed_ticks) * seconds_per_tick);
+        return (f32)((f64)elapsed_ticks * seconds_per_tick);
     }
 
 
@@ -85,6 +85,6 @@ namespace timer
         if (counter_frequency == 0)
             return 0.0f;
 
-        return static_cast<f32>(static_cast<f64>(physics_tick_remainder) / static_cast<f64>(counter_frequency));
+        return (f32)((f64)physics_tick_remainder / (f64)counter_frequency);
     }
 }

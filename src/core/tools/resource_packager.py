@@ -27,6 +27,7 @@ GRAPHICS_PIPELINE_DEFAULTS = {
 }
 
 FIELD_DEFAULTS = {
+    "buffer": {"data_stride": 0},
     "material": {
         "color": WHITE,
         "shadow_tint": WHITE,

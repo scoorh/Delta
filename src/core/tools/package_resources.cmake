@@ -9,8 +9,6 @@ foreach(RESOURCE_PACKAGE ${RESOURCE_PACKAGE_FILES})
 
     message(STATUS "Packaging resources: ${RESOURCE_PACKAGE}")
 
-    message(STATUS ${PYTHON_SCRIPT})
-
     execute_process(
             COMMAND ${PYTHON_EXECUTABLE} -B "${PYTHON_SCRIPT}"
             "${RESOURCE_PACKAGE}"

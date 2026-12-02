@@ -147,7 +147,7 @@ namespace memory::resource_pool
     {
         assert(p.data && p.data_stride != 0);
 #ifndef NDEBUG
-        const auto offset = reinterpret_cast<uintptr_t>(ptr) - reinterpret_cast<uintptr_t>(p.data);
+        const auto offset = (uintptr_t)ptr - (uintptr_t)p.data;
         assert(offset < (u64)p.size * p.data_stride);
         assert(offset % p.data_stride == 0);
 #endif

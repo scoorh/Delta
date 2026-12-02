@@ -36,13 +36,14 @@ namespace resource
         {
             u16 id;
             b8 gpu_local_memory;
-            b8 _pad0;
             u32 size;
             VkBufferUsageFlags usage;
+            u16 data_stride;
         };
 
         static_assert(offsetof(setup_t, id) == 0);
         static_assert(alignof(setup_t) == file::resource_package_alignment);
+        static_assert(sizeof(setup_t) % file::resource_package_alignment == 0);
         static_assert(sizeof(setup_t::usage) == sizeof(u32));
     }
 
@@ -54,6 +55,7 @@ namespace resource
         u32 used;
         VkBufferUsageFlags usage;
         u16 descriptor_index;
+        u16 data_stride;
     };
 
 
@@ -66,7 +68,6 @@ namespace resource
         {
             u16 id;
             u8 gpu_local_memory;
-            u8 _pad0;
             VkFormat format;
             u16 width;
             u16 height;
@@ -76,6 +77,7 @@ namespace resource
 
         static_assert(offsetof(setup_t, id) == 0);
         static_assert(alignof(setup_t) == file::resource_package_alignment);
+        static_assert(sizeof(setup_t) % file::resource_package_alignment == 0);
         static_assert(sizeof(setup_t::usage) == sizeof(u32));
         static_assert(sizeof(setup_t::format) == sizeof(u32));
         static_assert(sizeof(setup_t::aspect) == sizeof(u32));
@@ -101,7 +103,6 @@ namespace resource
         struct alignas(file::resource_package_alignment) setup_t
         {
             u16 id;
-            u16 _pad0;
             VkFilter min_filter;
             VkFilter mag_filter;
             VkSamplerMipmapMode mipmap_mode;
@@ -110,6 +111,7 @@ namespace resource
 
         static_assert(offsetof(setup_t, id) == 0);
         static_assert(alignof(setup_t) == file::resource_package_alignment);
+        static_assert(sizeof(setup_t) % file::resource_package_alignment == 0);
         static_assert(sizeof(setup_t::min_filter) == sizeof(u32));
         static_assert(sizeof(setup_t::mag_filter) == sizeof(u32));
         static_assert(sizeof(setup_t::mipmap_mode) == sizeof(u32));
@@ -132,13 +134,13 @@ namespace resource
         struct alignas(file::resource_package_alignment) setup_t
         {
             u16 id;
-            u16 _pad0;
             u32 code_size;
             u32 package_data_offset;
         };
 
         static_assert(offsetof(setup_t, id) == 0);
         static_assert(alignof(setup_t) == file::resource_package_alignment);
+        static_assert(sizeof(setup_t) % file::resource_package_alignment == 0);
     }
 
 
@@ -194,6 +196,7 @@ namespace resource
 
         static_assert(offsetof(setup_t, id) == 0);
         static_assert(alignof(setup_t) == file::resource_package_alignment);
+        static_assert(sizeof(setup_t) % file::resource_package_alignment == 0);
         static_assert(sizeof(setup_t::primitive_topology) == sizeof(u32));
         static_assert(sizeof(setup_t::polygon_mode) == sizeof(u32));
         static_assert(sizeof(setup_t::cull_mode) == sizeof(u32));
@@ -230,6 +233,7 @@ namespace resource
 
         static_assert(offsetof(setup_t, id) == 0);
         static_assert(alignof(setup_t) == file::resource_package_alignment);
+        static_assert(sizeof(setup_t) % file::resource_package_alignment == 0);
     }
 
 
@@ -262,7 +266,6 @@ namespace resource
             u16 attribute_vertex_buffer_id;
             u16 index_buffer_id;
             u8 index_size;
-            u8 _pad0;
             u16 vertex_count;
             u16 index_count;
             u32 package_data_offset;
@@ -270,6 +273,7 @@ namespace resource
 
         static_assert(offsetof(setup_t, id) == 0);
         static_assert(alignof(setup_t) == file::resource_package_alignment);
+        static_assert(sizeof(setup_t) % file::resource_package_alignment == 0);
     }
 
 
@@ -475,8 +479,8 @@ namespace resource::gpu_transfer_work
     template<typename T>
     T *memory_pointer(gpu_transfer_work_t &work, [[maybe_unused]] const u32 count = 1)
     {
-        const auto address = reinterpret_cast<uintptr_t>(memory_pointer(work));
-        const u32 padding = memory::padding_for_alignment(static_cast<u32>(address), alignof(T));
+        const auto address = (uintptr_t)memory_pointer(work);
+        const u32 padding = memory::padding_for_alignment((u32)address, alignof(T));
         assert(padding <= settings::memory::gpu_transfer_work_buffer_size - work.used_memory);
         work.used_memory += padding;
         assert(count <= (settings::memory::gpu_transfer_work_buffer_size - work.used_memory) / sizeof(T));

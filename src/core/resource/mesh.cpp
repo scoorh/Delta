@@ -157,6 +157,22 @@ static b8 create(resource::mesh_t &mesh, const resource::mesh::setup_t &setup)
         return false;
     }
 
+    if (index_buffer->data_stride != setup.index_size)
+    {
+        logger::error(logger::code::mesh_buffer_stride_mismatch, setup.index_buffer_id);
+        return false;
+    }
+    if (position_vertex_buffer->data_stride != setup.position_vertex_size)
+    {
+        logger::error(logger::code::mesh_buffer_stride_mismatch, setup.position_vertex_buffer_id);
+        return false;
+    }
+    if (attribute_vertex_buffer->data_stride != setup.attribute_vertex_size)
+    {
+        logger::error(logger::code::mesh_buffer_stride_mismatch, setup.attribute_vertex_buffer_id);
+        return false;
+    }
+
     mesh.index_buffer = index_buffer->handle;
     mesh.position_vertex_buffer = position_vertex_buffer->handle;
     mesh.attribute_vertex_buffer = attribute_vertex_buffer->handle;

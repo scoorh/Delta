@@ -3,18 +3,21 @@
     {
       "id": "character_index_buffer_id",
       "size": 16777216,
+      "data_stride": 2,
       "gpu_local_memory": 1,
       "usage": "usage_index_buffer"
     },
     {
       "id": "character_position_vertex_buffer_id",
       "size": 16777216,
+      "data_stride": 12,
       "gpu_local_memory": 1,
       "usage": "usage_vertex_storage_buffer"
     },
     {
       "id": "character_attribute_vertex_buffer_id",
       "size": 16777216,
+      "data_stride": 8,
       "gpu_local_memory": 1,
       "usage": "usage_vertex_storage_buffer"
     }

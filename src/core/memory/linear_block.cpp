@@ -17,8 +17,8 @@ namespace memory::linear_block
         if (!ptr.block || ptr.used > ptr.size)
             return nullptr;
 
-        const auto address = reinterpret_cast<uintptr_t>(ptr.block + ptr.used);
-        const u32 padding = padding_for_alignment(static_cast<u32>(address), alignment);
+        const auto address = (uintptr_t)(ptr.block + ptr.used);
+        const u32 padding = padding_for_alignment((u32)address, alignment);
         const u32 remaining = ptr.size - ptr.used;
         if (padding > remaining || size > remaining - padding)
             return nullptr;

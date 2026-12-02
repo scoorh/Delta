@@ -1,6 +1,5 @@
 .idea/
 cmake-build-debug/
-**/VRoid_*/
-**/AnimeFemaleBasemeshAgeKit/
+/data/**/temporary/
 *.blend1
 *.mesh

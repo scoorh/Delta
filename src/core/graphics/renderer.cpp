@@ -228,8 +228,8 @@ static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
 
     scissor.extent.width = renderer::window_width;
     scissor.extent.height = renderer::window_height;
-    viewport.width = static_cast<f32>(renderer::window_width);
-    viewport.height = static_cast<f32>(renderer::window_height);
+    viewport.width = (f32)renderer::window_width;
+    viewport.height = (f32)renderer::window_height;
     viewport.maxDepth = 1.0f;
 
     vulkan::vkCmdSetViewport(cmd, 0, 1, &viewport);
@@ -336,8 +336,8 @@ static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
 
     scissor.extent.width = renderer::window_width;
     scissor.extent.height = renderer::window_height;
-    viewport.width = static_cast<f32>(renderer::window_width);
-    viewport.height = static_cast<f32>(renderer::window_height);
+    viewport.width = (f32)renderer::window_width;
+    viewport.height = (f32)renderer::window_height;
     viewport.maxDepth = 1.0f;
 
     vulkan::vkCmdSetViewport(cmd, 0, 1, &viewport);
@@ -351,7 +351,7 @@ static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
     light_accumulator_push_constant.resolution[1] = renderer::window_height;
     light_accumulator_push_constant.grid_size[0] = (renderer::window_width - 1u) / resource::shader::light_culling_tile_size + 1u;
     light_accumulator_push_constant.grid_size[1] = (renderer::window_height - 1u) / resource::shader::light_culling_tile_size + 1u;
-    light_accumulator_push_constant.slice_scale = static_cast<f32>(resource::shader::light_culling_slice_count - 1u) / math::log2(scene::main_camera.far_z / scene::main_camera.near_z);
+    light_accumulator_push_constant.slice_scale = (f32)(resource::shader::light_culling_slice_count - 1u) / math::log2(scene::main_camera.far_z / scene::main_camera.near_z);
     light_accumulator_push_constant.slice_inverse_scale = 1.0f / light_accumulator_push_constant.slice_scale;
     light_accumulator_push_constant.exposure = -3.0f;
 
@@ -804,7 +804,7 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
     light_culling_push_constant.resolution[1] = renderer::window_height;
     light_culling_push_constant.grid_size[0] = (renderer::window_width - 1u) / resource::shader::light_culling_tile_size + 1u;
     light_culling_push_constant.grid_size[1] = (renderer::window_height - 1u) / resource::shader::light_culling_tile_size + 1u;
-    light_culling_push_constant.slice_scale = static_cast<f32>(resource::shader::light_culling_slice_count - 1u) / math::log2(scene::main_camera.far_z / scene::main_camera.near_z);
+    light_culling_push_constant.slice_scale = (f32)(resource::shader::light_culling_slice_count - 1u) / math::log2(scene::main_camera.far_z / scene::main_camera.near_z);
     light_culling_push_constant.slice_inverse_scale = 1.0f / light_culling_push_constant.slice_scale;
 
     const u32 tile_count = light_culling_push_constant.grid_size[0] * light_culling_push_constant.grid_size[1];

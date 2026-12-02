@@ -28,6 +28,7 @@ namespace resource::buffer
         buffer->allocation.gpu_block = nullptr;
         buffer->usage = setup.usage;
         buffer->descriptor_index = (u16) memory::resource_pool::get_index(buffers, buffer);
+        buffer->data_stride = setup.data_stride;
 
 
         if (!create_handle(*buffer, setup) ||

@@ -179,18 +179,10 @@ set_target_properties(Delta PROPERTIES
 # DEPENDENCIES
 # ==================================================
 set(COMPILED_RESOURCES_DIR "${CMAKE_BINARY_DIR}/compiled_data")
-set(MESH_OUT_DIR "${CMAKE_BINARY_DIR}/compiled_data/mesh")
 set(SHADER_OUT_DIR "${CMAKE_BINARY_DIR}/compiled_data/shader")
 set(RESOURCE_PACKAGE_OUT_DIR "${CMAKE_BINARY_DIR}/compiled_data/shader")
 
-add_custom_target(copy_meshes
-        COMMAND ${CMAKE_COMMAND}
-        "-DSOURCE_DIR=${CMAKE_SOURCE_DIR}/data/mesh"
-        "-DDEST_DIR=${MESH_OUT_DIR}"
-        -P "${CMAKE_SOURCE_DIR}/src/core/tools/copy_meshes.cmake"
-        COMMENT "Syncing mesh files"
-        VERBATIM
-)
+include("${CMAKE_CURRENT_SOURCE_DIR}/src/core/tools/export_meshes.cmake")
 
 add_custom_target(compile_shaders
         COMMAND ${CMAKE_COMMAND}
@@ -214,8 +206,7 @@ add_custom_target(package_resources
         VERBATIM
 )
 
-add_dependencies(Delta copy_meshes)
 add_dependencies(Delta compile_shaders)
 add_dependencies(package_resources compile_shaders)
-add_dependencies(package_resources copy_meshes)
+add_dependencies(package_resources export_meshes)
 add_dependencies(Delta package_resources)
