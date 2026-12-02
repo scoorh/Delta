@@ -59,6 +59,7 @@ namespace math
         u16 b;
         u16 a;
     };
+    static_assert(alignof(linear_color_t) == alignof(u16));
 
 
     // ==================================================

@@ -12,7 +12,7 @@ foreach(RESOURCE_PACKAGE ${RESOURCE_PACKAGE_FILES})
     message(STATUS ${PYTHON_SCRIPT})
 
     execute_process(
-            COMMAND ${PYTHON_EXECUTABLE} "${PYTHON_SCRIPT}"
+            COMMAND ${PYTHON_EXECUTABLE} -B "${PYTHON_SCRIPT}"
             "${RESOURCE_PACKAGE}"
             "${DEST_DIR}"
             "${COMPILED_RESOURCES_DIR}"

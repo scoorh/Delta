@@ -61,7 +61,25 @@ namespace file::resource_package
             return false;
         }
 
+        f->header = {};
         base::read_binary(&f->base, &f->header, sizeof(f->header));
+        const u32 setup_offsets[] = {
+            f->header.buffer_setup_offset,
+            f->header.mesh_setup_offset,
+            f->header.image_setup_offset,
+            f->header.image_sampler_setup_offset,
+            f->header.material_setup_offset,
+            f->header.shader_setup_offset,
+            f->header.pipeline_setup_offset,
+        };
+        for (const u32 offset : setup_offsets)
+        {
+            if (offset >= sizeof(f->header) && offset % resource_package_alignment == 0)
+                continue;
+            base::close(&f->base);
+            logger::error(logger::code::open_resource_package, filename);
+            return false;
+        }
 
         return true;
     }

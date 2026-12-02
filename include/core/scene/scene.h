@@ -20,15 +20,15 @@ namespace scene
         f32 min_boom_length = 0.5f;
         f32 max_boom_length = 20.0f;
         f32 boom_length = 2.0f;
-        f32 target_boom_length = boom_length;
+        input::key_t rotation_enable_key;
         struct
         {
-            input::key_t rotation_key;
+            f32 target_boom_length;
             f32 right = 0.0f;
             f32 forward = 0.0f;
             f32 pitch = 0.0f;
             f32 yaw = 0.0f;
-        } current_movement;
+        } _;
     };
 
 

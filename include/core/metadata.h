@@ -9,14 +9,14 @@ namespace metadata::resource_package
     // ==================================================
     // resource package file header
     // ==================================================
-    constexpr u32 buffer_setup_size = 12;
-    constexpr u32 mesh_setup_size = 20;
-    constexpr u32 image_setup_size = 20;
-    constexpr u32 image_sampler_setup_size = 20;
-    constexpr u32 material_setup_size = 48;
-    constexpr u32 shader_setup_size = 12;
-    constexpr u32 pipeline_setup_size = 32;
-    constexpr u32 package_header_size = 44;
+    constexpr u32 buffer_setup_size = sizeof(resource::buffer::setup_t);
+    constexpr u32 mesh_setup_size = sizeof(resource::mesh::setup_t);
+    constexpr u32 image_setup_size = sizeof(resource::image::setup_t);
+    constexpr u32 image_sampler_setup_size = sizeof(resource::image_sampler::setup_t);
+    constexpr u32 material_setup_size = sizeof(resource::material::setup_t);
+    constexpr u32 shader_setup_size = sizeof(resource::shader::setup_t);
+    constexpr u32 pipeline_setup_size = sizeof(resource::pipeline::setup_t);
+    constexpr u32 package_header_size = sizeof(file::resource_package_t::header_t);
 
     // ==================================================
     // pipeline layout
@@ -96,15 +96,6 @@ namespace metadata::resource_package
     constexpr u32 light_cluster_compaction_pipeline_id = 8;
 }
 
-
-static_assert(metadata::resource_package::buffer_setup_size == sizeof(resource::buffer::setup_t));
-static_assert(metadata::resource_package::mesh_setup_size == sizeof(resource::mesh::setup_t));
-static_assert(metadata::resource_package::image_setup_size == sizeof(resource::image::setup_t));
-static_assert(metadata::resource_package::image_sampler_setup_size == sizeof(resource::image_sampler::setup_t));
-static_assert(metadata::resource_package::material_setup_size == sizeof(resource::material::setup_t));
-static_assert(metadata::resource_package::shader_setup_size == sizeof(resource::shader::setup_t));
-static_assert(metadata::resource_package::pipeline_setup_size == sizeof(resource::pipeline::setup_t));
-static_assert(metadata::resource_package::package_header_size == sizeof(file::resource_package_t::header_t));
 
 static_assert(offsetof(resource::pipeline_layout_t, array[metadata::resource_package::pipeline_layout_draw_ui]) == offsetof(resource::pipeline_layout_t, draw_ui));
 static_assert(offsetof(resource::pipeline_layout_t, array[metadata::resource_package::pipeline_layout_draw_mesh]) == offsetof(resource::pipeline_layout_t, draw_mesh));

@@ -161,15 +161,15 @@ static b8 create_graphics_handle(resource::pipeline_t &pipeline, const resource:
             _.attachment_formats[3] = gpu_info::format->normal_attachment_image;
             _.attachment_formats[4] = gpu_info::format->interaction_attachment_image;
 
-            if (setup.write_to_color_buffer)
+            if (setup.write_to_color_attachment)
                 _.blend_attachments[0].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-            if (setup.write_to_mraos_buffer)
+            if (setup.write_to_mraos_attachment)
                 _.blend_attachments[1].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-            if (setup.write_to_material_buffer)
+            if (setup.write_to_material_attachment)
                 _.blend_attachments[2].colorWriteMask = VK_COLOR_COMPONENT_R_BIT;
-            if (setup.write_to_normal_buffer)
+            if (setup.write_to_normal_attachment)
                 _.blend_attachments[3].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT;
-            if (setup.write_to_interaction_buffer)
+            if (setup.write_to_interaction_attachment)
                 _.blend_attachments[4].colorWriteMask = VK_COLOR_COMPONENT_R_BIT;
 
             break;
@@ -181,7 +181,7 @@ static b8 create_graphics_handle(resource::pipeline_t &pipeline, const resource:
             _.depth_stencil_state.depthWriteEnable = false;
             _.attachment_formats[0] = gpu_info::swapchain->format;
 
-            if (setup.write_to_color_buffer)
+            if (setup.write_to_color_attachment)
                 _.blend_attachments[0].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
             break;
 

@@ -32,7 +32,7 @@ namespace resource
     // ==================================================
     namespace buffer
     {
-        struct setup_t
+        struct alignas(file::resource_package_alignment) setup_t
         {
             u16 id;
             b8 gpu_local_memory;
@@ -42,7 +42,7 @@ namespace resource
         };
 
         static_assert(offsetof(setup_t, id) == 0);
-        static_assert(sizeof(setup_t) % 4 == 0);
+        static_assert(alignof(setup_t) == file::resource_package_alignment);
         static_assert(sizeof(setup_t::usage) == sizeof(u32));
     }
 
@@ -62,7 +62,7 @@ namespace resource
     // ==================================================
     namespace image
     {
-        struct setup_t
+        struct alignas(file::resource_package_alignment) setup_t
         {
             u16 id;
             u8 gpu_local_memory;
@@ -75,7 +75,7 @@ namespace resource
         };
 
         static_assert(offsetof(setup_t, id) == 0);
-        static_assert(sizeof(setup_t) % 4 == 0);
+        static_assert(alignof(setup_t) == file::resource_package_alignment);
         static_assert(sizeof(setup_t::usage) == sizeof(u32));
         static_assert(sizeof(setup_t::format) == sizeof(u32));
         static_assert(sizeof(setup_t::aspect) == sizeof(u32));
@@ -98,7 +98,7 @@ namespace resource
     // ==================================================
     namespace image_sampler
     {
-        struct setup_t
+        struct alignas(file::resource_package_alignment) setup_t
         {
             u16 id;
             u16 _pad0;
@@ -109,7 +109,7 @@ namespace resource
         };
 
         static_assert(offsetof(setup_t, id) == 0);
-        static_assert(sizeof(setup_t) % 4 == 0);
+        static_assert(alignof(setup_t) == file::resource_package_alignment);
         static_assert(sizeof(setup_t::min_filter) == sizeof(u32));
         static_assert(sizeof(setup_t::mag_filter) == sizeof(u32));
         static_assert(sizeof(setup_t::mipmap_mode) == sizeof(u32));
@@ -129,7 +129,7 @@ namespace resource
     // ==================================================
     namespace shader
     {
-        struct setup_t
+        struct alignas(file::resource_package_alignment) setup_t
         {
             u16 id;
             u16 _pad0;
@@ -138,7 +138,7 @@ namespace resource
         };
 
         static_assert(offsetof(setup_t, id) == 0);
-        static_assert(sizeof(setup_t) % 4 == 0);
+        static_assert(alignof(setup_t) == file::resource_package_alignment);
     }
 
 
@@ -157,7 +157,7 @@ namespace resource
         constexpr u32 vertex_shader_module_idx = 0;
         constexpr u32 fragment_shader_module_idx = 1;
 
-        struct setup_t
+        struct alignas(file::resource_package_alignment) setup_t
         {
             u16 id;
             b8 is_compute;
@@ -185,15 +185,15 @@ namespace resource
             b8 depth_test_enabled;
             b8 depth_write_enabled;
             u8 layout_idx;
-            b8 write_to_color_buffer;
-            b8 write_to_mraos_buffer;
-            b8 write_to_material_buffer;
-            b8 write_to_normal_buffer;
-            b8 write_to_interaction_buffer;
+            b8 write_to_color_attachment;
+            b8 write_to_mraos_attachment;
+            b8 write_to_material_attachment;
+            b8 write_to_normal_attachment;
+            b8 write_to_interaction_attachment;
         };
 
         static_assert(offsetof(setup_t, id) == 0);
-        static_assert(sizeof(setup_t) % 4 == 0);
+        static_assert(alignof(setup_t) == file::resource_package_alignment);
         static_assert(sizeof(setup_t::primitive_topology) == sizeof(u32));
         static_assert(sizeof(setup_t::polygon_mode) == sizeof(u32));
         static_assert(sizeof(setup_t::cull_mode) == sizeof(u32));
@@ -213,7 +213,7 @@ namespace resource
     // ==================================================
     namespace material
     {
-        struct setup_t
+        struct alignas(file::resource_package_alignment) setup_t
         {
             u16 id;
             u16 _pad0;
@@ -229,7 +229,7 @@ namespace resource
         };
 
         static_assert(offsetof(setup_t, id) == 0);
-        static_assert(sizeof(setup_t) % 4 == 0);
+        static_assert(alignof(setup_t) == file::resource_package_alignment);
     }
 
 
@@ -253,7 +253,7 @@ namespace resource
     // ==================================================
     namespace mesh
     {
-        struct setup_t
+        struct alignas(file::resource_package_alignment) setup_t
         {
             u16 id;
             u8 position_vertex_size;
@@ -269,7 +269,7 @@ namespace resource
         };
 
         static_assert(offsetof(setup_t, id) == 0);
-        static_assert(sizeof(setup_t) % 4 == 0);
+        static_assert(alignof(setup_t) == file::resource_package_alignment);
     }
 
 

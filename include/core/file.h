@@ -6,6 +6,24 @@
 // ==================================================
 namespace file
 {
+    constexpr u32 resource_package_alignment = 32;
+
+
+    namespace detail
+    {
+        // a compiler option such as -fpack-struct=4 changes layout and fails the build
+        // this is used so packager and load alignment matches
+        struct resource_package_alignment_probe_t
+        {
+            u8 prefix;
+            u64 value;
+        };
+        static_assert(alignof(resource_package_alignment_probe_t) == 8 &&
+                      sizeof(resource_package_alignment_probe_t) == 16,
+                      "Resource packages require natural alignment");
+    }
+
+
     // ==================================================
     // base
     // ==================================================
@@ -22,7 +40,7 @@ namespace file
     {
         base_t base;
 
-        struct header_t
+        struct alignas(resource_package_alignment) header_t
         {
             u16 buffer_count;
             u16 mesh_count;
@@ -42,7 +60,7 @@ namespace file
             u32 pipeline_setup_offset;
         } header;
     };
-    static_assert(sizeof(resource_package_t::header) % 4 == 0);
+    static_assert(alignof(resource_package_t::header_t) == resource_package_alignment);
 }
 
 

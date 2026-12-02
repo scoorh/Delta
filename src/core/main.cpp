@@ -47,11 +47,11 @@ int main()
     scene::main_camera.fov = math::degree_to_radian(60.0f);
     scene::main_camera.position = {{0.0f, 4.0f, -2.0f, 0.0f}};
     scene::main_camera.rotation = math::quaternion::from_euler(0, 0, 0);
-    scene::main_camera.current_movement.rotation_key = input::mouse_right;
+    scene::main_camera.rotation_enable_key = input::mouse_right;
     scene::main_camera.min_boom_length = 2.0f;
     scene::main_camera.max_boom_length = 20.0f;
     scene::main_camera.boom_length = 5.0f;
-    scene::main_camera.target_boom_length = 5.0f;
+    scene::main_camera._.target_boom_length = 5.0f;
 
     if (!register_camera_controls())
         return 1;
