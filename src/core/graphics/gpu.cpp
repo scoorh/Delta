@@ -2,7 +2,7 @@
 #include <core/types.h>
 
 
-static void pick_device();
+static b8 pick_device();
 static void create_device_handle();
 static void get_functions();
 static void get_queues();
@@ -13,7 +13,8 @@ namespace renderer
 {
     void initialize_device()
     {
-        pick_device();
+        if (!pick_device())
+            logger::critical_error(logger::code::missing_vk_device, 0);
         create_device_handle();
         get_functions();
         get_queues();
@@ -34,8 +35,10 @@ namespace renderer
 }
 
 
-static void pick_device()
+static b8 pick_device()
 {
+    u32 valid_idx = 0xffff;
+
     for (u32 g = 0; g < gpu_info::aggregate_count; ++g)
     {
         //TODO:  instead of valid 0 or 1  do scoring, if 0 then skip and pick best suited
@@ -43,21 +46,29 @@ static void pick_device()
         {
             continue;
         }
+        if (valid_idx == 0xffff)
+            valid_idx = g;
 
-        gpu_info::basic = &gpu_info::aggregate_array[g].basic;
-        gpu_info::queue = &gpu_info::aggregate_array[g].queue;
-        gpu_info::features = &gpu_info::aggregate_array[g].features;
-        gpu_info::format = &gpu_info::aggregate_array[g].format;
-        gpu_info::limit = &gpu_info::aggregate_array[g].limit;
-        gpu_info::memory = &gpu_info::aggregate_array[g].memory;
-        gpu_info::swapchain = &gpu_info::aggregate_array[g].swapchain;
-
-        if (gpu_info::basic->device_id == settings::renderer::device_id &&
-            gpu_info::basic->vendor_id == settings::renderer::device_vendor_id)
+        if (gpu_info::aggregate_array[g].basic.device_id == settings::renderer::device_id &&
+            gpu_info::aggregate_array[g].basic.vendor_id == settings::renderer::device_vendor_id)
         {
+            valid_idx = g;
             break;
         }
     }
+
+    if (valid_idx == 0xffff)
+        return false;
+
+
+    gpu_info::basic = &gpu_info::aggregate_array[valid_idx].basic;
+    gpu_info::queue = &gpu_info::aggregate_array[valid_idx].queue;
+    gpu_info::features = &gpu_info::aggregate_array[valid_idx].features;
+    gpu_info::format = &gpu_info::aggregate_array[valid_idx].format;
+    gpu_info::limit = &gpu_info::aggregate_array[valid_idx].limit;
+    gpu_info::memory = &gpu_info::aggregate_array[valid_idx].memory;
+    gpu_info::swapchain = &gpu_info::aggregate_array[valid_idx].swapchain;
+    return true;
 }
 
 
@@ -65,8 +76,8 @@ static void create_device_handle()
 {
     u32 layer_count = 0;
     u32 extension_count = 1;
-    const c8* layers[1];
-    const c8* extensions[1];
+    const c8 *layers[1];
+    const c8 *extensions[1];
 
     extensions[0] = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
 #ifndef NDEBUG
@@ -102,7 +113,7 @@ static void create_device_handle()
     features13.subgroupSizeControl = VK_TRUE;
 
 
-    f32 priorities[1] = { 1.0f };
+    f32 priorities[1] = {1.0f};
     u32 queue_count = 1;
     VkDeviceQueueCreateInfo default_queue_create_info = {};
     default_queue_create_info.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
@@ -123,9 +134,8 @@ static void create_device_handle()
 
 
     const VkResult result = vulkan::vkCreateDevice(gpu_info::basic->handle, &device_create_info, nullptr, &renderer::device);
-    if (result) {
+    if (result)
         logger::critical_error(logger::code::vkCreateDevice, result);
-    }
 }
 
 

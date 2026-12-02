@@ -178,6 +178,9 @@ static void get_present_modes(gpu_info::aggregate_t *t)
     const auto mode_array = memory::allocate_from_temporary_block_1<VkPresentModeKHR>(mode_count);
     vulkan::vkGetPhysicalDeviceSurfacePresentModesKHR(t->basic.handle, renderer::window_surface, &mode_count, mode_array);
 
+    t->swapchain.mailbox_present_mode = false;
+    t->swapchain.immediate_present_mode = false;
+    
     for (u32 i = 0; i < mode_count; ++i)
     {
         if (mode_array[i] == VK_PRESENT_MODE_MAILBOX_KHR)

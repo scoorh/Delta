@@ -238,9 +238,20 @@ namespace memory::linear_block
 {
     b8 initialize(linear_block_t &ptr, u32 size, PFN_allocate_function allocate_function);
 
-    void *allocate(linear_block_t &ptr, u32 size);
+    void *allocate(linear_block_t &ptr, u32 size, u32 alignment = 1);
     void free(linear_block_t &ptr, u32 size);
     void reset(linear_block_t &ptr);
+
+
+    template<typename T>
+    T *allocate(linear_block_t &ptr, const u32 count)
+    {
+        assert(count <= (~u32{0}) / sizeof(T));
+        if (count > (~u32{0}) / sizeof(T))
+            return nullptr;
+
+        return (T *) allocate(ptr, static_cast<u32>(sizeof(T) * count), alignof(T));
+    }
 }
 
 
@@ -281,47 +292,23 @@ namespace memory
 
 
     template<typename T>
-    T *allocate_from_temporary_block_1()
+    T *allocate_from_temporary_block_1(const u32 count = 1)
     {
-        return (T *) allocate_from_temporary_block_1(sizeof(T));
+        return linear_block::allocate<T>(temporary_block_1, count);
     }
 
 
     template<typename T>
-    T *allocate_from_temporary_block_2()
+    T *allocate_from_temporary_block_2(const u32 count = 1)
     {
-        return (T *) allocate_from_temporary_block_2(sizeof(T));
+        return linear_block::allocate<T>(temporary_block_2, count);
     }
 
 
     template<typename T>
-    T *allocate_from_core_block()
+    T *allocate_from_core_block(const u32 count = 1)
     {
-        return allocate_from_core_block(sizeof(T));
-    }
-
-
-    template<typename T>
-    T *allocate_from_temporary_block_1(const u32 count)
-    {
-        assert(count <= (~u32{0}) / sizeof(T));
-        return (T *) allocate_from_temporary_block_1(sizeof(T) * count);
-    }
-
-
-    template<typename T>
-    T *allocate_from_temporary_block_2(const u32 count)
-    {
-        assert(count <= (~u32{0}) / sizeof(T));
-        return (T *) allocate_from_temporary_block_2(sizeof(T) * count);
-    }
-
-
-    template<typename T>
-    T *allocate_from_core_block(const u32 count)
-    {
-        assert(count <= (~u32{0}) / sizeof(T));
-        return (T *) allocate_from_core_block(sizeof(T) * count);
+        return linear_block::allocate<T>(core_block, count);
     }
 
 

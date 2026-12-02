@@ -80,6 +80,7 @@ namespace resource::mesh
                 if (gpu_transfer_work->used_memory + mem_req > settings::memory::gpu_transfer_work_buffer_size)
                 {
                     //TODO:  if this_transfer_count == 0 and mesh too big then infinite loop
+                    //       wrong meshes can be released as we use  mesh_count - remaining  as first index
                     break;
                 }
 

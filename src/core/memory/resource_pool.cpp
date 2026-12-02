@@ -163,6 +163,10 @@ namespace memory::resource_pool
 
     void *find(const resource_pool_id16_t &p, const u16 id)
     {
+        if (id == 0xffff)
+            return nullptr;
+
+
         const __m256i target = _mm256_set1_epi16(id);
 
         u32 i = 0;

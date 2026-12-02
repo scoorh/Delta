@@ -522,125 +522,6 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     transfer_cmd.buffer.src_offset = mesh_indirect_draw_cmd_data_src_offset;
     transfer_cmd.buffer.src_size = sizeof(resource::shader::mesh_indirect_draw_cmd_data_t) * mesh_indirect_draw_cmd_data_count;
     resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
-
-
-    constexpr u32 light_count = 7;
-    constexpr u32 directional_light_count = 0;
-
-    const resource::shader::light_preparation_data_t
-    __light_preparation_data[light_count] =
-    {
-        // White spotlight - main illumination
-        {{ 0.0f, 4.5f, -6.0f}, 0.0f,
-         { 0.0f, -0.384615f, 0.923077f}, 0.0f},
-
-        // Red - left side
-        {{-2.0f, 2.5f, -2.0f}, 0.0f, {0, 0, 0}, 0.0f},
-
-        // Blue - right side
-        {{ 2.0f, 2.5f, -2.0f}, 0.0f, {0, 0, 0}, 0.0f},
-
-        // Green - legs
-        {{ 0.0f, 0.8f, -1.5f}, 0.0f, {0, 0, 0}, 0.0f},
-
-        // Yellow - head
-        {{ 0.0f, 4.0f, -1.5f}, 0.0f, {0, 0, 0}, 0.0f},
-
-        // Magenta - rim lighting
-        {{-1.5f, 3.0f,  1.5f}, 0.0f, {0, 0, 0}, 0.0f},
-
-        // Cyan - waist
-        {{ 0.5f, 2.0f, -1.5f}, 0.0f, {0, 0, 0}, 0.0f},
-    };
-
-    const resource::shader::light_t __lights[light_count] =
-    {
-        // position_vs, radius_sq,
-        // direction_vs, inverse_radius_sq,
-        // color, intensity,
-        // angle_scale, angle_offset, type, shadow_idx
-
-        // White spotlight, radius = 6.0
-        {
-            {0.0f, 0.0f, 0.0f}, 144.0f,
-            {0.0f, 0.0f, 0.0f}, 1.0f/144.0f,
-            {1.0f, 1.0f, 1.0f, 200.0f},
-            6.292529f, -4.449490f, (resource::shader::light_type_e) 3u, 0xffffffffu
-        },
-
-        // Red point light, radius = 2.0
-        {
-            {0.0f, 0.0f, 0.0f}, 16.0f,
-            {0.0f, 0.0f, 0.0f}, 1.0/16.0f,
-            {1.0f, 0.0f, 0.0f, 32.0f},
-            0.0f, 0.0f, (resource::shader::light_type_e) 2u, 0xffffffffu
-        },
-
-        // Blue point light, radius = 2.0
-        {
-            {0.0f, 0.0f, 0.0f}, 16.0f,
-            {0.0f, 0.0f, 0.0f}, 1.0/16.0f,
-            {0.0f, 0.0f, 1.0f, 32.0f},
-            0.0f, 0.0f, (resource::shader::light_type_e) 2u, 0xffffffffu
-        },
-
-        // Green point light, radius = 1.2
-        {
-            {0.0f, 0.0f, 0.0f}, 6.25f,
-            {0.0f, 0.0f, 0.0f}, 1.0f / 6.25f,
-            {0.0f, 1.0f, 0.0f, 25.0f},
-            0.0f, 0.0f, (resource::shader::light_type_e) 2u, 0xffffffffu
-        },
-
-        // Yellow point light, radius = 1.5
-        {
-            {0.0f, 0.0f, 0.0f}, 9.0f,
-            {0.0f, 0.0f, 0.0f}, 1.0f / 9.0f,
-            {1.0f, 1.0f, 0.0f, 24.0f},
-            0.0f, 0.0f, (resource::shader::light_type_e) 2u, 0xffffffffu
-        },
-
-        // Magenta point light, radius = 1.0
-        {
-            {0.0f, 0.0f, 0.0f}, 9.0f,
-            {0.0f, 0.0f, 0.0f}, 1.0f / 9.0f,
-            {1.0f, 0.0f, 1.0f, 32.0f},
-            0.0f, 0.0f, (resource::shader::light_type_e) 2u, 0xffffffffu
-        },
-
-        // Cyan point light, radius = 0.8
-        {
-            {0.0f, 0.0f, 0.0f}, 4.0f,
-            {0.0f, 0.0f, 0.0f}, 1.0f / 4.f,
-            {0.0f, 1.0f, 1.0f, 20.0f},
-            0.0f, 0.0f, (resource::shader::light_type_e) 2u, 0xffffffffu
-        },
-    };
-
-    const auto light_preparation_data = resource::gpu_transfer_work::memory_pointer<resource::shader::light_preparation_data_t>(*gpu_transfer_work, light_count);
-    const auto light_preparation_data_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
-
-    memcpy(light_preparation_data, __light_preparation_data, sizeof(__light_preparation_data));
-
-
-    transfer_cmd.buffer.dst = frame->data_buffer;
-    transfer_cmd.buffer.dst_offset = frame->data_offset.light_preparation_data;
-    transfer_cmd.buffer.src_offset = light_preparation_data_src_offset;
-    transfer_cmd.buffer.src_size = sizeof(resource::shader::light_preparation_data_t) * light_count;
-    resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
-
-
-    const auto light = resource::gpu_transfer_work::memory_pointer<resource::shader::light_t>(*gpu_transfer_work, light_count);
-    const auto light_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
-
-    memcpy(light, __lights, sizeof(__lights));
-
-
-    transfer_cmd.buffer.dst = frame->data_buffer;
-    transfer_cmd.buffer.dst_offset = frame->data_offset.lights;
-    transfer_cmd.buffer.src_offset = light_src_offset;
-    transfer_cmd.buffer.src_size = sizeof(resource::shader::light_t) * light_count;
-    resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 }
 
 
@@ -894,10 +775,6 @@ static void dispatch_light_compaction(VkCommandBuffer cmd, const u32 tile_count,
 
 static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
 {
-    if (scene::light_count() == 0)
-        return;
-
-
     VkBufferMemoryBarrier2 buffer_memory_barrier[2] = {};
     VkDependencyInfo barrier_dependency_info = {};
     for (u32 i = 0; i < 2; ++i)
@@ -914,8 +791,10 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
     barrier_dependency_info.bufferMemoryBarrierCount = 2;
     barrier_dependency_info.pBufferMemoryBarriers = buffer_memory_barrier;
 
+
     resource::pipeline_layout::light_preparation::push_constant_t light_preparation_push_constant = {};
     resource::pipeline_layout::light_culling::push_constant_t light_culling_push_constant = {};
+
 
     light_preparation_push_constant.light_count = scene::light_count();
     light_culling_push_constant.light_index_capacity = resource::shader::light_culling_max_light_index_capacity;
@@ -934,18 +813,21 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
     assert((u64)resource::shader::light_culling_max_cluster_count * resource::shader::max_light_count <= 0xffffffffU);
 
 
-    vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.handle);
-    vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.layout, 0, resource::pipeline_layout::light_preparation::descriptor_count, frame->descriptor_set.light_preparation_array, 0,
-                                    nullptr);
-    vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_preparation.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(light_preparation_push_constant), &light_preparation_push_constant);
-    vulkan::vkCmdDispatch(cmd, math::divide_round_up(light_preparation_push_constant.light_count, frame->pipeline.compute_wave_size), 1, 1);
+    if (scene::light_count())
+    {
+        vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.handle);
+        vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_preparation.layout, 0, resource::pipeline_layout::light_preparation::descriptor_count, frame->descriptor_set.light_preparation_array, 0,
+                                        nullptr);
+        vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_preparation.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(light_preparation_push_constant), &light_preparation_push_constant);
+        vulkan::vkCmdDispatch(cmd, math::divide_round_up(light_preparation_push_constant.light_count, frame->pipeline.compute_wave_size), 1, 1);
 
+        buffer_memory_barrier[0].buffer = frame->data_buffer;
+        buffer_memory_barrier[0].offset = frame->data_offset.lights;
+        buffer_memory_barrier[0].size = sizeof(resource::shader::light_t) * light_preparation_push_constant.light_count;
+        barrier_dependency_info.bufferMemoryBarrierCount = 1;
+        vulkan::vkCmdPipelineBarrier2(cmd, &barrier_dependency_info);
+    }
 
-    buffer_memory_barrier[0].buffer = frame->data_buffer;
-    buffer_memory_barrier[0].offset = frame->data_offset.lights;
-    buffer_memory_barrier[0].size = sizeof(resource::shader::light_t) * light_preparation_push_constant.light_count;
-    barrier_dependency_info.bufferMemoryBarrierCount = 1;
-    vulkan::vkCmdPipelineBarrier2(cmd, &barrier_dependency_info);
 
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_slice_culling.handle);
     vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_slice_culling.layout, 0, resource::pipeline_layout::light_culling::descriptor_count, frame->descriptor_set.light_culling_array, 0, nullptr);
@@ -957,15 +839,19 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
     vulkan::vkCmdPushConstants(cmd, frame->pipeline.light_tile_culling.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(light_culling_push_constant), &light_culling_push_constant);
     dispatch_light_culling(cmd, tile_count, frame->pipeline.max_workgroup_size_x, frame->pipeline.max_workgroup_size_y);
 
+    if (scene::light_count())
+    {
+        const u32 word_count = (scene::light_count() + 31u) / 32u;
+        buffer_memory_barrier[0].buffer = frame->data_buffer;
+        buffer_memory_barrier[0].offset = frame->data_offset.light_slice_masks;
+        buffer_memory_barrier[0].size = resource::shader::light_culling_slice_count * word_count * sizeof(u32);
+        buffer_memory_barrier[1].buffer = frame->data_buffer;
+        buffer_memory_barrier[1].offset = frame->data_offset.light_tile_masks;
+        buffer_memory_barrier[1].size = tile_count * word_count * sizeof(u32);
+        barrier_dependency_info.bufferMemoryBarrierCount = 2;
+        vulkan::vkCmdPipelineBarrier2(cmd, &barrier_dependency_info);
+    }
 
-    buffer_memory_barrier[0].buffer = frame->data_buffer;
-    buffer_memory_barrier[0].offset = frame->data_offset.light_slice_masks;
-    buffer_memory_barrier[0].size = resource::shader::light_culling_slice_count * sizeof(u32);
-    buffer_memory_barrier[1].buffer = frame->data_buffer;
-    buffer_memory_barrier[1].offset = frame->data_offset.light_tile_masks;
-    buffer_memory_barrier[1].size = tile_count * sizeof(u32);
-    barrier_dependency_info.bufferMemoryBarrierCount = 2;
-    vulkan::vkCmdPipelineBarrier2(cmd, &barrier_dependency_info);
 
     vulkan::vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_cluster_compaction.handle);
     vulkan::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, frame->pipeline.light_cluster_compaction.layout, 0, resource::pipeline_layout::light_culling::descriptor_count, frame->descriptor_set.light_culling_array, 0, nullptr);

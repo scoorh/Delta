@@ -9,7 +9,12 @@ namespace resource::pipeline
 {
     pipeline_t *create(const setup_t &setup, const VkShaderModule *shader_module_array)
     {
-        assert(setup.layout_idx < pipeline_layout::count);
+        if (setup.layout_idx >= pipeline_layout::count)
+        {
+            logger::error(logger::code::bad_pipeline_layout, setup.id);
+            return nullptr;
+        }
+        
 
         auto pipeline = find(setup.id);
         if (pipeline)
@@ -23,7 +28,7 @@ namespace resource::pipeline
             return nullptr;
         }
 
-
+        
         pipeline->handle = nullptr;
         pipeline->layout = pipeline_layouts.array[setup.layout_idx];
 
@@ -181,7 +186,7 @@ static b8 create_graphics_handle(resource::pipeline_t &pipeline, const resource:
             break;
 
         default:
-            logger::error(logger::code::bad_graphics_pipeline_layout, setup.layout_idx);
+            logger::error(logger::code::bad_pipeline_layout, setup.layout_idx);
             return false;
     }
 

@@ -40,7 +40,7 @@ namespace logger
         create_interaction_attachment_image,
         vkCreateGraphicsPipelines,
         vkCreateComputePipelines,
-        bad_graphics_pipeline_layout,
+        bad_pipeline_layout,
         missing_vertex_shader,
         missing_fragment_shader,
         missing_compute_shader,
@@ -80,6 +80,7 @@ namespace logger
         vkCreateInstance,
         vkCreateDebugUtilsMessengerEXT,
         vkEnumeratePhysicalDevices,
+        missing_vk_device,
         vkCreateDevice,
         create_device_queue_mutex,
 
