@@ -34,6 +34,7 @@ namespace resource::mesh
 
     void destroy(mesh_t &mesh)
     {
+        //TODO:  free space to buffers if != nullptr
         memory::resource_pool::free(meshes, &mesh);
     }
 
@@ -77,7 +78,10 @@ namespace resource::mesh
                               s->vertex_count * s->attribute_vertex_size +
                               s->index_count * s->index_size;
                 if (gpu_transfer_work->used_memory + mem_req > settings::memory::gpu_transfer_work_buffer_size)
+                {
+                    //TODO:  if this_transfer_count == 0 and mesh too big then infinite loop
                     break;
+                }
 
                 --remaining;
                 ++this_transfer_count;
@@ -128,6 +132,9 @@ namespace resource::mesh
 
 static b8 create(resource::mesh_t &mesh, const resource::mesh::setup_t &setup)
 {
+    assert(setup.index_size > 0);
+    assert(setup.position_vertex_size > 0);
+    assert(setup.attribute_vertex_size > 0);
     resource::buffer_t *index_buffer = resource::buffer::find(setup.index_buffer_id);
     resource::buffer_t *position_vertex_buffer = resource::buffer::find(setup.position_vertex_buffer_id);
     resource::buffer_t *attribute_vertex_buffer = resource::buffer::find(setup.attribute_vertex_buffer_id);
@@ -151,7 +158,9 @@ static b8 create(resource::mesh_t &mesh, const resource::mesh::setup_t &setup)
     mesh.index_buffer = index_buffer->handle;
     mesh.position_vertex_buffer = position_vertex_buffer->handle;
     mesh.attribute_vertex_buffer = attribute_vertex_buffer->handle;
-    mesh.index_buffer_offset = index_buffer->used;
+    const u32 index_offset = index_buffer->used;
+    const u32 position_offset = position_vertex_buffer->used;
+    const u32 attribute_offset = attribute_vertex_buffer->used;
     mesh.position_vertex_ssbo_idx = position_vertex_buffer->descriptor_index;
     mesh.attribute_vertex_ssbo_idx = attribute_vertex_buffer->descriptor_index;
 
@@ -163,17 +172,27 @@ static b8 create(resource::mesh_t &mesh, const resource::mesh::setup_t &setup)
     if (!resource::buffer::reserve_space(*index_buffer, setup.index_size * setup.index_count, mesh.index_buffer_offset))
     {
         logger::error(logger::code::reserve_index_buffer_space, setup.index_buffer_id);
-        return false;
+        goto failure;
     }
     if (!resource::buffer::reserve_space(*position_vertex_buffer, setup.position_vertex_size * setup.vertex_count, mesh.position_vertex_buffer_offset))
     {
         logger::error(logger::code::reserve_position_vertex_buffer_space, setup.position_vertex_buffer_id);
-        return false;
+        goto failure;
     }
     if (!resource::buffer::reserve_space(*attribute_vertex_buffer, setup.attribute_vertex_size * setup.vertex_count, mesh.attribute_vertex_buffer_offset))
     {
         logger::error(logger::code::reserve_attribute_vertex_buffer_space, setup.attribute_vertex_buffer_id);
-        return false;
+        goto failure;
     }
+
     return true;
+
+    failure:
+    mesh.index_buffer = nullptr;
+    mesh.position_vertex_buffer = nullptr;
+    mesh.attribute_vertex_buffer = nullptr;
+    resource::buffer::reset_to_offset(*index_buffer, index_offset);
+    resource::buffer::reset_to_offset(*position_vertex_buffer, position_offset);
+    resource::buffer::reset_to_offset(*attribute_vertex_buffer, attribute_offset);
+    return false;
 }

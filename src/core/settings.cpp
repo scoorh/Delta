@@ -23,6 +23,8 @@ namespace settings
 
         memory::scene_light_resource_pool_size = max_light_count;
 
+        memory::input_trigger_resource_pool_size = 128;
+
         memory::gpu_transfer_work_buffer_size = 4 << 20;
 
         memory::gpu_block_array_size = 128;

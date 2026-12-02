@@ -64,11 +64,11 @@ static_assert(sizeof(b8) == 1);
 #include <immintrin.h>
 #include <avxintrin.h>
 #include <cstdio>
+#include <stdint.h>
 #include <cmath>
-#ifndef NDEBUG
 #include <cassert>
-#endif
 #include <vulkan/vulkan.h>
+#include <windowsx.h>
 #include <windows.h>
 #include <core/math.h>
 #include <core/memory.h>

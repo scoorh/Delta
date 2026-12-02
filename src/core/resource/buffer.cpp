@@ -65,17 +65,18 @@ namespace resource::buffer
 
     b8 reserve_space(buffer_t& buffer, const u32 size, u32& offset)
     {
-        if (buffer.used + size < buffer.allocation.size) {
-            offset = buffer.used;
-            buffer.used += size;
-            return true;
-        }
-        return false;
+        if (buffer.used > buffer.allocation.size || size > buffer.allocation.size - buffer.used)
+            return false;
+
+        offset = buffer.used;
+        buffer.used += size;
+        return true;
     }
 
 
     void reset_to_offset(buffer_t& buffer, const u32 offset)
     {
+        assert(offset <= buffer.used);
         buffer.used = offset;
     }
 }
@@ -83,6 +84,7 @@ namespace resource::buffer
 
 static b8 create_handle(resource::buffer_t& buffer, const resource::buffer::setup_t& setup)
 {
+    assert(setup.size > 0);
     VkBufferCreateInfo buffer_create_info = {};
     buffer_create_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
     buffer_create_info.size = setup.size;

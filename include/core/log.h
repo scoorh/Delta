@@ -71,6 +71,8 @@ namespace logger
         RegisterClassExA,
         CreateWindowExA,
 
+        register_mouse,
+
         vkCreateWin32SurfaceKHR,
         vkCreateInstance,
         vkCreateDebugUtilsMessengerEXT,
@@ -110,7 +112,8 @@ namespace logger
         vkBeginCommandBuffer_graphics,
         vkEndCommandBuffer_graphics,
         vkQueueSubmit2_graphics,
-        vkQueuePresentKHR
+        vkQueuePresentKHR,
+        vkCreateSemaphore_swapchain
     };
 }
 

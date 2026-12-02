@@ -143,6 +143,11 @@ namespace resource::gpu_transfer_work
 
     void send_buffer_cmd(gpu_transfer_work_t &work, const gpu_transfer_work_t::cmd_t &cmd)
     {
+        assert(cmd.buffer.src_size > 0);
+        assert(cmd.buffer.src_offset <= settings::memory::gpu_transfer_work_buffer_size);
+        assert(cmd.buffer.src_size <= settings::memory::gpu_transfer_work_buffer_size - cmd.buffer.src_offset);
+        assert(work.used_memory <= settings::memory::gpu_transfer_work_buffer_size);
+        assert(cmd.buffer.src_size <= settings::memory::gpu_transfer_work_buffer_size - work.used_memory);
         const auto cmd_buffer = work.cmd_buffer;
 
         work.used_memory += cmd.buffer.src_size;
@@ -198,6 +203,11 @@ namespace resource::gpu_transfer_work
 
     void read_attachment_cmd(gpu_transfer_work_t &work, const gpu_transfer_work_t::cmd_t &cmd)
     {
+        assert(cmd.attachment_readback.src_width > 0 && cmd.attachment_readback.src_height > 0);
+        assert(cmd.attachment_readback.src_x_offset >= 0 && cmd.attachment_readback.src_y_offset >= 0);
+        assert(cmd.attachment_readback.src_size > 0);
+        assert(work.used_memory <= settings::memory::gpu_transfer_work_buffer_size);
+        assert(cmd.attachment_readback.src_size <= settings::memory::gpu_transfer_work_buffer_size - work.used_memory);
         const auto cmd_buffer = work.cmd_buffer;
 
         work.used_memory += cmd.attachment_readback.src_size;
@@ -246,6 +256,7 @@ namespace resource::gpu_transfer_work
 
 static void create_fences(const u32 work_idx)
 {
+    assert(work_idx < resource::gpu_transfer_work_count);
     VkFenceCreateInfo fence_create_info = {};
     fence_create_info.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
     fence_create_info.flags = VK_FENCE_CREATE_SIGNALED_BIT;
@@ -267,6 +278,7 @@ static void create_fences(const u32 work_idx)
 
 static void create_semaphores(const u32 work_idx)
 {
+    assert(work_idx < resource::gpu_transfer_work_count);
     VkSemaphoreCreateInfo semaphore_create_info = {};
     semaphore_create_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 
@@ -287,6 +299,7 @@ static void create_semaphores(const u32 work_idx)
 
 static void create_cmd_pools(const u32 work_idx)
 {
+    assert(work_idx < resource::gpu_transfer_work_count);
     VkCommandPoolCreateInfo pool_create_info = {};
     pool_create_info.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
 
@@ -315,6 +328,7 @@ static void create_cmd_pools(const u32 work_idx)
 
 static void create_cmd_buffers(const u32 work_idx)
 {
+    assert(work_idx < resource::gpu_transfer_work_count);
     VkCommandBufferAllocateInfo buffer_alloc_info = {};
     buffer_alloc_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
     buffer_alloc_info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
@@ -346,6 +360,7 @@ static void create_cmd_buffers(const u32 work_idx)
 
 static void create_staging_buffer(const u32 work_idx)
 {
+    assert(work_idx < resource::gpu_transfer_work_count);
     const u32 buffer_size = settings::memory::gpu_transfer_work_buffer_size;
 
     resource::buffer::setup_t setup = {};

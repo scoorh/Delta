@@ -65,6 +65,7 @@ namespace resource::shader
 
 static b8 create_module(resource::shader_t &shader, const resource::shader::setup_t &setup, const u32 *spirv_code)
 {
+    assert(setup.code_size > 0 && setup.code_size % sizeof(u32) == 0);
     VkShaderModuleCreateInfo module_create_info = {};
     module_create_info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
     module_create_info.codeSize = setup.code_size;

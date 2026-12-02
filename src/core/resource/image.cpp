@@ -95,6 +95,7 @@ namespace resource::image
 
 static b8 create_handle(resource::image_t &image, const resource::image::setup_t &setup)
 {
+    assert(setup.width > 0 && setup.height > 0);
     VkImageCreateInfo image_create_info = {};
     image_create_info.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
     image_create_info.imageType = VK_IMAGE_TYPE_2D;

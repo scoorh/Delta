@@ -8,13 +8,13 @@ namespace memory::linear_block
         ptr.used = 0;
         ptr.size = size;
         ptr.block = (c8*)allocate_function(size);
-        return true;
+        return ptr.block != nullptr;
     }
 
 
     void* allocate(linear_block_t& ptr, const u32 size)
     {
-        if (ptr.used + size > ptr.size)
+        if (!ptr.block || ptr.used > ptr.size || size > ptr.size - ptr.used)
         {
             return nullptr;
         }
@@ -26,7 +26,7 @@ namespace memory::linear_block
 
     void free(linear_block_t& ptr, const u32 size)
     {
-        assert(ptr.used > size);
+        assert(size <= ptr.used);
         ptr.used -= size;
     }
 

@@ -27,7 +27,7 @@ namespace window
     b8 process_message()
     {
         MSG msg;
-        if (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE))
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE))
         {
             if (msg.message == WM_QUIT)
                 return true;
@@ -45,26 +45,125 @@ static void get_instance()
 }
 
 
+static void handle_mouse_button(const HWND window_handle, const input::key_t key, const b8 down, const WPARAM wparam)
+{
+    constexpr WORD mouse_button_mask = MK_LBUTTON | MK_RBUTTON | MK_MBUTTON | MK_XBUTTON1 | MK_XBUTTON2;
+
+    input::set_key_state(key, down);
+    if (down && GetCapture() != window_handle)
+        SetCapture(window_handle);
+    else if (!down && !(GET_KEYSTATE_WPARAM(wparam) & mouse_button_mask) && GetCapture() == window_handle)
+        ReleaseCapture();
+}
+
+
 static LRESULT main_window_proc(const HWND window_handle, const UINT message, const WPARAM wparam, const LPARAM lparam) {
     switch (message) {
         case WM_DESTROY:
             PostQuitMessage(0);
             return 0;
 
-        case WM_QUIT:
-            PostQuitMessage(0);
+        case WM_KILLFOCUS:
+            input::reset_state();
+            if (GetCapture() == window_handle)
+                ReleaseCapture();
+            break;
+
+        case WM_CAPTURECHANGED:
+            input::set_key_state(input::mouse_left, false);
+            input::set_key_state(input::mouse_right, false);
+            input::set_key_state(input::mouse_middle, false);
+            input::set_key_state(input::mouse_x1, false);
+            input::set_key_state(input::mouse_x2, false);
             return 0;
+
+        case WM_MOUSEMOVE:
+            input::mouse_position_x = GET_X_LPARAM(lparam);
+            input::mouse_position_y = GET_Y_LPARAM(lparam);
+            return 0;
+        case WM_MOUSEWHEEL:
+            input::mouse_scroll_delta_y += GET_WHEEL_DELTA_WPARAM(wparam);
+            return 0;
+        case WM_MOUSEHWHEEL:
+            input::mouse_scroll_delta_x += GET_WHEEL_DELTA_WPARAM(wparam);
+            return 0;
+        case WM_LBUTTONDOWN:
+            handle_mouse_button(window_handle, input::mouse_left, true, wparam);
+            return 0;
+        case WM_LBUTTONUP:
+            handle_mouse_button(window_handle, input::mouse_left, false, wparam);
+            return 0;
+        case WM_RBUTTONDOWN:
+            handle_mouse_button(window_handle, input::mouse_right, true, wparam);
+            return 0;
+        case WM_RBUTTONUP:
+            handle_mouse_button(window_handle, input::mouse_right, false, wparam);
+            return 0;
+        case WM_MBUTTONDOWN:
+            handle_mouse_button(window_handle, input::mouse_middle, true, wparam);
+            return 0;
+        case WM_MBUTTONUP:
+            handle_mouse_button(window_handle, input::mouse_middle, false, wparam);
+            return 0;
+        case WM_XBUTTONDOWN:
+        case WM_XBUTTONUP:
+        {
+            const input::key_t key =
+                GET_XBUTTON_WPARAM(wparam) == XBUTTON1
+                    ? input::mouse_x1
+                    : input::mouse_x2;
+            handle_mouse_button(window_handle, key, message == WM_XBUTTONDOWN, wparam);
+            return TRUE;
+        }
+
+        case WM_INPUT:
+        {
+            RAWINPUT raw;
+            UINT size = sizeof(raw);
+
+            const UINT result = GetRawInputData(
+                (HRAWINPUT) lparam,
+                RID_INPUT,
+                &raw,
+                &size,
+                sizeof(RAWINPUTHEADER)
+            );
+
+            if (result == sizeof(RAWINPUT) && raw.header.dwType == RIM_TYPEMOUSE)
+            {
+                const RAWMOUSE &mouse = raw.data.mouse;
+
+                if (!(mouse.usFlags & MOUSE_MOVE_ABSOLUTE))
+                {
+                    input::mouse_delta_x += mouse.lLastX;
+                    input::mouse_delta_y += mouse.lLastY;
+                }
+            }
+            return DefWindowProcW(window_handle, message, wparam, lparam);
+        }
+        case WM_KEYDOWN:
+        case WM_SYSKEYDOWN:
+        {
+            input::set_key_state((u16)wparam, true);
+            break;
+        }
+        case WM_KEYUP:
+        case WM_SYSKEYUP:
+        {
+            input::set_key_state((u16)wparam, false);
+            break;
+        }
 
         default: ;
     }
-    return DefWindowProc(window_handle, message, wparam, lparam);
+    return DefWindowProcW(window_handle, message, wparam, lparam);
 }
 
 
 static void register_class()
 {
     WNDCLASSEXW window_class = {};
-    window_class.cbSize = sizeof(WNDCLASSEXA);
+    window_class.cbSize = sizeof(WNDCLASSEXW);
     window_class.style = CS_OWNDC | CS_VREDRAW | CS_HREDRAW;
     window_class.lpfnWndProc = main_window_proc;
     window_class.hInstance = renderer::window_instance;
@@ -120,9 +219,9 @@ static void create_window_handle()
     const auto adjusted_width = window_rect.right - window_rect.left;
     const auto adjusted_height = window_rect.bottom - window_rect.top;
 
-    renderer::window_handle = CreateWindowExA(
+    renderer::window_handle = CreateWindowExW(
         ex_style,
-        settings::application::name, settings::application::name,
+        settings::application::name_c16, settings::application::name_c16,
         style,
         position_x, position_y,
         adjusted_width, adjusted_height,

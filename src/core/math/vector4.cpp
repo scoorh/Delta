@@ -33,8 +33,10 @@ namespace math::vector4
 
     vector4_t normalize(const vector4_t &a)
     {
+        const __m128 length_squared = _mm_dp_ps(a.sse, a.sse, 0xFF);
+        assert(math::is_finite(_mm_cvtss_f32(length_squared)) && _mm_cvtss_f32(length_squared) > 0.0f);
         return {
-            .sse = _mm_div_ps(a.sse, _mm_sqrt_ps(_mm_dp_ps(a.sse, a.sse, 0xFF)))
+            .sse = _mm_div_ps(a.sse, _mm_sqrt_ps(length_squared))
         };
     }
 

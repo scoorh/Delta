@@ -8,7 +8,7 @@ static void wait_for_fence(renderer::frame_t *frame);
 static void reset_fence(VkFence fence);
 static void reset_commands(renderer::frame_t *frame);
 static b8 acquire_swapchain_image(renderer::frame_t *frame);
-static void present_swapchain_image(renderer::frame_t *frame);
+static void present_swapchain_image(u32 image_idx, VkSemaphore wait_semaphore);
 
 static void begin_draw_commands(VkCommandBuffer cmd);
 static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd);
@@ -44,7 +44,7 @@ namespace renderer
     }
 
 
-    void draw_frame()
+    void draw_frame(const f32 delta_time)
     {
         const u32 frame_idx = current_frame % frames_in_flight;
         const auto frame = &frames[frame_idx];
@@ -55,6 +55,10 @@ namespace renderer
 
         if (!acquire_swapchain_image(frame))
             return;
+
+        const u32 image_idx = frame->acquired_swapchain_image_idx;
+        assert(image_idx < swapchain_image_count);
+        const VkSemaphore present_wait_semaphore = swapchain_present_wait_semaphores[image_idx];
 
         reset_commands(frame);
 
@@ -93,9 +97,9 @@ namespace renderer
         wait_semaphore_stage[1] = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
         wait_semaphore[2] = frame->acquired_swapchain_image;
         wait_semaphore_stage[2] = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
-        submit_draw_commands(frame->post_process_cmd_buffer, frame->work_completed, frame->post_process_pass_completed, wait_semaphore, wait_semaphore_stage, wait_semaphore_count);
+        submit_draw_commands(frame->post_process_cmd_buffer, frame->work_completed, present_wait_semaphore, wait_semaphore, wait_semaphore_stage, wait_semaphore_count);
 
-        present_swapchain_image(frame);
+        present_swapchain_image(image_idx, present_wait_semaphore);
     }
 }
 
@@ -378,6 +382,8 @@ static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
 
 static void transfer_frame_uniform(renderer::frame_t *frame)
 {
+    assert(renderer::window_width > 0 && renderer::window_height > 0);
+    assert(math::is_finite(scene::camera.far_z) && scene::camera.far_z > scene::camera.near_z);
     const auto gpu_transfer_work = frame->gpu_transfer_work;
 
     const auto frame_data_uniform = resource::gpu_transfer_work::memory_pointer<resource::shader::frame_uniform_t>(*gpu_transfer_work);
@@ -405,9 +411,9 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
-    const auto mesh_instance = resource::gpu_transfer_work::memory_pointer<resource::shader::mesh_instance_t>(*gpu_transfer_work);
+    constexpr u32 mesh_instance_count = 3;
+    const auto mesh_instance = resource::gpu_transfer_work::memory_pointer<resource::shader::mesh_instance_t>(*gpu_transfer_work, mesh_instance_count);
     const auto mesh_instance_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
-    const u32 mesh_instance_count = 3;
 
     math::matrix4x4_t m;
     math::quaternion_t q = {1.0f, 0.0f, 0.0f, 0.0f};
@@ -475,9 +481,9 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
-    const auto mesh_indirect_draw_cmd = resource::gpu_transfer_work::memory_pointer<resource::shader::mesh_indirect_draw_cmd_t>(*gpu_transfer_work);
+    constexpr u32 mesh_indirect_draw_cmd_count = 3;
+    const auto mesh_indirect_draw_cmd = resource::gpu_transfer_work::memory_pointer<resource::shader::mesh_indirect_draw_cmd_t>(*gpu_transfer_work, mesh_indirect_draw_cmd_count);
     const auto mesh_indirect_draw_cmd_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
-    const u32 mesh_indirect_draw_cmd_count = 3;
 
 
     mesh_indirect_draw_cmd[0].index_count = body_mesh->index_count;
@@ -503,9 +509,9 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
-    const auto mesh_indirect_draw_cmd_data = resource::gpu_transfer_work::memory_pointer<resource::shader::mesh_indirect_draw_cmd_data_t>(*gpu_transfer_work);
+    constexpr u32 mesh_indirect_draw_cmd_data_count = 3;
+    const auto mesh_indirect_draw_cmd_data = resource::gpu_transfer_work::memory_pointer<resource::shader::mesh_indirect_draw_cmd_data_t>(*gpu_transfer_work, mesh_indirect_draw_cmd_data_count);
     const auto mesh_indirect_draw_cmd_data_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
-    const u32 mesh_indirect_draw_cmd_data_count = 3;
 
     mesh_indirect_draw_cmd_data[0].initial_instance_count = 1;
     mesh_indirect_draw_cmd_data[1].initial_instance_count = 1;
@@ -611,7 +617,7 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
         },
     };
 
-    const auto light_preparation_data = resource::gpu_transfer_work::memory_pointer<resource::shader::light_preparation_data_t>(*gpu_transfer_work);
+    const auto light_preparation_data = resource::gpu_transfer_work::memory_pointer<resource::shader::light_preparation_data_t>(*gpu_transfer_work, light_count);
     const auto light_preparation_data_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
 
     memcpy(light_preparation_data, __light_preparation_data, sizeof(__light_preparation_data));
@@ -624,7 +630,7 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     resource::gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, transfer_cmd);
 
 
-    const auto light = resource::gpu_transfer_work::memory_pointer<resource::shader::light_t>(*gpu_transfer_work);
+    const auto light = resource::gpu_transfer_work::memory_pointer<resource::shader::light_t>(*gpu_transfer_work, light_count);
     const auto light_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
 
     memcpy(light, __lights, sizeof(__lights));
@@ -739,19 +745,15 @@ static b8 acquire_swapchain_image(renderer::frame_t *frame)
 }
 
 
-static void present_swapchain_image(renderer::frame_t *frame)
+static void present_swapchain_image(const u32 image_idx, const VkSemaphore wait_semaphore)
 {
-    const u32 wait_semaphore_count = 1;
-    VkSemaphore wait_for_semaphore[wait_semaphore_count];
-    wait_for_semaphore[0] = frame->post_process_pass_completed;
-
     VkPresentInfoKHR present_info = {};
     present_info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
-    present_info.waitSemaphoreCount = wait_semaphore_count;
-    present_info.pWaitSemaphores = wait_for_semaphore;
+    present_info.waitSemaphoreCount = 1;
+    present_info.pWaitSemaphores = &wait_semaphore;
     present_info.swapchainCount = 1;
     present_info.pSwapchains = &renderer::swapchain;
-    present_info.pImageIndices = &frame->acquired_swapchain_image_idx;
+    present_info.pImageIndices = &image_idx;
 
     renderer::lock_queue_mutex();
     const VkResult result = vulkan::vkQueuePresentKHR(renderer::default_queue, &present_info);
@@ -862,6 +864,8 @@ static void mesh_culling(renderer::frame_t *frame, VkCommandBuffer cmd)
 
 static void dispatch_light_culling(VkCommandBuffer cmd, const u32 item_count, const u32 max_workgroup_count_x, const u32 max_workgroup_count_y)
 {
+    assert(item_count > 0);
+    assert(max_workgroup_count_x > 0);
     constexpr u32 subgroup_size = 32u;
     constexpr u32 workgroup_size = 128u;
     constexpr u32 subgroups_per_workgroup = workgroup_size / subgroup_size;

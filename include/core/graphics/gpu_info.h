@@ -67,6 +67,7 @@ namespace gpu_info
         b8 multi_draw_indirect;
         b8 subgroup_size_control;
         b8 compute_full_subgroups;
+        b8 draw_indirect_first_instance;
     };
 
 

@@ -8,6 +8,8 @@ namespace memory::gpu_block
 {
     b8 initialize(gpu_block_t &p, const u32 size, const u32 type)
     {
+        assert(size > 0);
+        assert(type < VK_MAX_MEMORY_TYPES);
         p.size = size;
         p.used = 0;
         p.type = type;
@@ -19,6 +21,8 @@ namespace memory::gpu_block
 
     b8 allocate(gpu_block_t& p, const u32 size, const u32 type, const u32 alignment, allocation_t& allocation)
     {
+        assert(size > 0);
+        assert(type < VK_MAX_MEMORY_TYPES);
         const u32 alignment_padding = padding_for_alignment(p.used, alignment);
 
         if (p.type != type ||

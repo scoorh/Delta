@@ -1,4 +1,5 @@
 #include <core/types.h>
+#include <string.h>
 
 
 static u32 get_device_host_local_memory_type(u32 bits);
@@ -24,7 +25,7 @@ namespace memory
             PFN_allocate_function allocate_function;
             logger::code error;
         };
-        constexpr u32 init_count = 13;
+        constexpr u32 init_count = 14;
         _init_t t[init_count];
 
         t[0] = { .ptr = &temporary_block_1, .stride = 0, .size = settings::memory::temporary_block_1_size, .allocate_function = allocate_from_heap, .error = logger::code::initialize_memory_block };
@@ -40,6 +41,8 @@ namespace memory
         t[10] = { .ptr = &gpu_blocks, .stride = sizeof(gpu_block_t), .size = settings::memory::gpu_block_array_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_array };
         t[11] = { .ptr = &free_allocations, .stride = sizeof(allocation_t), .size = settings::memory::free_allocation_array_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_array };
         t[12] = { .ptr = &scene::lights, .stride = sizeof(scene::light_t), .size = settings::memory::scene_light_resource_pool_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_resource_pool };
+        t[13] = { .ptr = &input::triggers, .stride = sizeof(input::trigger_t), .size = settings::memory::input_trigger_resource_pool_size, .allocate_function = allocate_from_core_block, .error = logger::code::initialize_resource_pool };
+
 
         for (u32 i = 0; i < init_count; ++i)
         {
@@ -66,6 +69,9 @@ namespace memory
 
     b8 allocate_from_gpu(const VkMemoryRequirements &requirements, allocation_t &allocation, const b8 gpu_local_memory)
     {
+        assert(requirements.size > 0 && requirements.size <= (~u32{0}));
+        assert(requirements.alignment <= (~u32{0}));
+        assert(requirements.alignment != 0 && (requirements.alignment & (requirements.alignment - 1)) == 0);
         const u32 type = gpu_local_memory ? get_device_local_memory_type(requirements.memoryTypeBits) : get_device_host_local_memory_type(requirements.memoryTypeBits);
         if (type == invalid_gpu_memory_type)
         {
@@ -203,42 +209,8 @@ namespace memory
             size -= 128;
         }
 
-        if (size >= 32)
-        {
-            __m256 data = _mm256_loadu_ps((const float*)s);
-            _mm256_storeu_ps((float*)d, data);
-            s += 32;
-            d += 32;
-            size -= 32;
-        }
-
-        if (size >= 16)
-        {
-            __m128 data = _mm_loadu_ps((const float*)s);
-            _mm_storeu_ps((float*)d, data);
-            s += 16;
-            d += 16;
-            size -= 16;
-        }
-
-        if (size >= 8)
-        {
-            *(u64*)d = *(const u64*)s;
-            s += 8;
-            d += 8;
-            size -= 8;
-        }
-
-        if (size >= 2)
-        {
-            *(u16*)d = *(const u16*)s;
-            s += 2;
-            d += 2;
-            size -= 2;
-        }
-
         if (size)
-            *d = *s;
+            memcpy(d, s, size);
     }
 }
 

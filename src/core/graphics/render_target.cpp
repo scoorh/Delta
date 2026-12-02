@@ -3,7 +3,7 @@
 
 static void create_swapchain_handle();
 static void get_swapchain_images();
-static void create_swapchain_views();
+static void create_swapchain_image_resources();
 static void create_other_attachments();
 
 
@@ -13,7 +13,7 @@ namespace renderer
     {
         create_swapchain_handle();
         get_swapchain_images();
-        create_swapchain_views();
+        create_swapchain_image_resources();
         create_other_attachments();
     }
 }
@@ -60,18 +60,22 @@ static void create_swapchain_handle()
 
 static void get_swapchain_images()
 {
-    vulkan::vkGetSwapchainImagesKHR(renderer::device, renderer::swapchain, &renderer::swapchain_image_count, nullptr);
+    VkResult result = vulkan::vkGetSwapchainImagesKHR(renderer::device, renderer::swapchain, &renderer::swapchain_image_count, nullptr);
+    if (result != VK_SUCCESS)
+        logger::critical_error(logger::code::vkGetSwapchainImagesKHR, result);
 
-    if (renderer::swapchain_image_count > renderer::max_swapchain_image_count)
+    if (renderer::swapchain_image_count == 0 || renderer::swapchain_image_count > renderer::max_swapchain_image_count)
     {
         logger::critical_error(logger::code::vkGetSwapchainImagesKHR, 0);
     }
 
-    vulkan::vkGetSwapchainImagesKHR(renderer::device, renderer::swapchain, &renderer::swapchain_image_count, renderer::swapchain_image_array);
+    result = vulkan::vkGetSwapchainImagesKHR(renderer::device, renderer::swapchain, &renderer::swapchain_image_count, renderer::swapchain_image_array);
+    if (result != VK_SUCCESS)
+        logger::critical_error(logger::code::vkGetSwapchainImagesKHR, result);
 }
 
 
-static void create_swapchain_views()
+static void create_swapchain_image_resources()
 {
     VkImageViewCreateInfo image_view_create_info = {};
     image_view_create_info.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -81,6 +85,9 @@ static void create_swapchain_views()
     image_view_create_info.subresourceRange.levelCount = 1;
     image_view_create_info.subresourceRange.layerCount = 1;
 
+    VkSemaphoreCreateInfo semaphore_create_info = {};
+    semaphore_create_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+
     for (u32 i = 0; i < renderer::swapchain_image_count; ++i)
     {
         image_view_create_info.image = renderer::swapchain_image_array[i];
@@ -89,6 +96,12 @@ static void create_swapchain_views()
         if (result)
         {
             logger::critical_error(logger::code::vkCreateImageView_swapchain, result);
+        }
+
+        const auto semaphore_result = vulkan::vkCreateSemaphore(renderer::device, &semaphore_create_info, nullptr, &renderer::swapchain_present_wait_semaphores[i]);
+        if (semaphore_result)
+        {
+            logger::critical_error(logger::code::vkCreateSemaphore_swapchain, semaphore_result);
         }
     }
 }

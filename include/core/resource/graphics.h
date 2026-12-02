@@ -459,6 +459,7 @@ namespace resource::gpu_transfer_work
 
     inline c8 *memory_pointer(const gpu_transfer_work_t &work)
     {
+        assert(work.used_memory <= settings::memory::gpu_transfer_work_buffer_size);
         return work.src_memory + work.used_memory;
     }
 
@@ -470,8 +471,13 @@ namespace resource::gpu_transfer_work
 
 
     template<typename T>
-    T *memory_pointer(const gpu_transfer_work_t &work)
+    T *memory_pointer(gpu_transfer_work_t &work, [[maybe_unused]] const u32 count = 1)
     {
+        const auto address = reinterpret_cast<uintptr_t>(memory_pointer(work));
+        const u32 padding = memory::padding_for_alignment(static_cast<u32>(address), alignof(T));
+        assert(padding <= settings::memory::gpu_transfer_work_buffer_size - work.used_memory);
+        work.used_memory += padding;
+        assert(count <= (settings::memory::gpu_transfer_work_buffer_size - work.used_memory) / sizeof(T));
         return (T *) memory_pointer(work);
     }
 }

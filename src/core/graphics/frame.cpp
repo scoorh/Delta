@@ -95,14 +95,13 @@ static void create_fences(renderer::frame_t *frame)
 
 static void create_semaphores(renderer::frame_t *frame)
 {
-    constexpr u32 semaphore_count = 5;
+    constexpr u32 semaphore_count = 4;
     VkSemaphore *dst[semaphore_count];
 
     dst[0] = &frame->acquired_swapchain_image;
     dst[1] = &frame->geometry_pass_completed;
     dst[2] = &frame->mesh_culling_completed;
     dst[3] = &frame->light_culling_completed;
-    dst[4] = &frame->post_process_pass_completed;
 
     VkSemaphoreCreateInfo semaphore_create_info = {};
     semaphore_create_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
@@ -302,6 +301,7 @@ static void create_descriptor_sets(renderer::frame_t *frame)
 
 static void create_data_buffer(renderer::frame_t *frame, const u8 frame_idx)
 {
+    assert(frame_idx < renderer::frames_in_flight);
     constexpr u32 total_offset_count = 14;
     struct _offsets_t
     {

@@ -23,6 +23,8 @@ namespace settings
         inline u32 material_resource_pool_size = 0;
         inline u32 mesh_resource_pool_size = 0;
 
+        inline u32 input_trigger_resource_pool_size;
+
         inline u32 scene_light_resource_pool_size = 0;
 
         inline u32 gpu_block_array_size = 0;

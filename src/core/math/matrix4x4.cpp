@@ -36,7 +36,7 @@ namespace math::matrix4x4
 
     matrix4x4_t scaling(const f32 uniform_s)
     {
-        assert(uniform_s > 0.0f);
+        assert(math::is_finite(uniform_s) && uniform_s > 0.0f);
         matrix4x4_t m = zero();
         m._00 = uniform_s;
         m._11 = uniform_s;
@@ -48,6 +48,7 @@ namespace math::matrix4x4
 
     matrix4x4_t rotation(const quaternion_t &q)
     {
+        assert(math::abs(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z - 1.0f) <= 16.0f * math::epsilon);
         const f32 x2 = q.x + q.x;
         const f32 y2 = q.y + q.y;
         const f32 z2 = q.z + q.z;
@@ -76,7 +77,7 @@ namespace math::matrix4x4
 
     matrix4x4_t world_transform(const f32 tx, const f32 ty, const f32 tz, const f32 uniform_s, const quaternion_t &q)
     {
-        assert(uniform_s > 0.0f);
+        assert(math::is_finite(uniform_s) && uniform_s > 0.0f);
         matrix4x4_t m = rotation(q);
         m.columns[0].x *= uniform_s;
         m.columns[0].y *= uniform_s;
@@ -96,6 +97,9 @@ namespace math::matrix4x4
 
     matrix4x4_t perspective(const f32 aspect_ratio, const f32 field_of_view, const f32 near_z)
     {
+        assert(math::is_finite(aspect_ratio) && aspect_ratio > 0.0f);
+        assert(field_of_view > 0.0f && field_of_view < math::pi);
+        assert(math::is_finite(near_z) && near_z > 0.0f);
         const float tanhfov = math::tan(field_of_view * 0.5f);
         const float f = 1.0f / tanhfov;
         matrix4x4_t m = identity();
@@ -111,6 +115,9 @@ namespace math::matrix4x4
 
     matrix4x4_t inverse_perspective(const f32 aspect_ratio, const f32 field_of_view, const f32 near_z)
     {
+        assert(math::is_finite(aspect_ratio) && aspect_ratio > 0.0f);
+        assert(field_of_view > 0.0f && field_of_view < math::pi);
+        assert(math::is_finite(near_z) && near_z > 0.0f);
         const float tanhfov = math::tan(field_of_view * 0.5f);
         matrix4x4_t m = identity();
         m.array[0] = aspect_ratio * tanhfov;
@@ -162,6 +169,7 @@ namespace math::matrix4x4
 
     matrix4x4_t look_at(const f32 ex, const f32 ey, const f32 ez, const quaternion_t &q)
     {
+        assert(math::abs(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z - 1.0f) <= 16.0f * math::epsilon);
         const f32 x = -q.x;
         const f32 y = -q.y;
         const f32 z = -q.z;

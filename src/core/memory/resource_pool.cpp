@@ -9,7 +9,9 @@ namespace memory::resource_pool
 {
     b8 initialize(resource_pool_t &p, const u32 data_stride, const u32 container_size, const PFN_allocate_function allocate_function)
     {
+        assert(container_size > 0);
         assert(container_size % 32 == 0);
+        assert(container_size <= (~u32{0}) / data_stride);
 
         p.size = container_size;
         p.data_stride = data_stride;
@@ -18,15 +20,18 @@ namespace memory::resource_pool
         p.data = (c8 *) allocate_function(data_stride * container_size);
         p.next_free = p.data;
 
+        if (!p.data)
+            return false;
+
         invalidate_pool_data(p.data, container_size, data_stride);
 
-        return nullptr != p.data;
+        return true;
     }
 
 
     b8 initialize(resource_pool_id16_t &p, const u32 data_stride, const u32 container_size, const PFN_allocate_function allocate_function)
     {
-        assert(container_size % 32 == 0);
+        assert(container_size <= (~u32{0}) / sizeof(u16));
 
         if (!initialize(p._, data_stride, container_size, allocate_function))
         {
@@ -42,6 +47,22 @@ namespace memory::resource_pool
         invalidate_pool_id((c8 *) p.id, container_size, sizeof(u16));
 
         return true;
+    }
+
+
+    void clear(resource_pool_t &p)
+    {
+        p.used = 0;
+        p.max_used = 0;
+        p.next_free = p.data;
+        invalidate_pool_data(p.data, p.size, p.data_stride);
+    }
+
+
+    void clear(resource_pool_id16_t &p)
+    {
+        clear(p._);
+        invalidate_pool_id((c8 *) p.id, p._.size, sizeof(u16));
     }
 
 
@@ -75,6 +96,8 @@ namespace memory::resource_pool
 
     void *allocate(resource_pool_id16_t &p, const u16 id)
     {
+        assert(id != invalid_id);
+
         const auto r = allocate(p._);
         if (r)
         {
@@ -114,13 +137,20 @@ namespace memory::resource_pool
             return;
         }
         const u32 idx = get_index(p, ptr);
-        p.id[idx] = 0xffff;
+        assert(p.id[idx] != invalid_id);
+        p.id[idx] = invalid_id;
         free(p._, ptr);
     }
 
 
     u32 get_index(const resource_pool_t &p, const void *ptr)
     {
+        assert(p.data && p.data_stride != 0);
+#ifndef NDEBUG
+        const auto offset = reinterpret_cast<uintptr_t>(ptr) - reinterpret_cast<uintptr_t>(p.data);
+        assert(offset < (u64)p.size * p.data_stride);
+        assert(offset % p.data_stride == 0);
+#endif
         return (u32) (((c8 *) ptr - p.data) / p.data_stride);
     }
 

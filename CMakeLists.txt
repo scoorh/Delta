@@ -66,6 +66,7 @@ add_executable(Delta ${SOURCES}
         src/core/math/linear_color.cpp
         include/core/scene/scene.h
         include/core/input.h
+        src/core/input.cpp
 )
 
 

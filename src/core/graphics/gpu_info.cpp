@@ -69,6 +69,7 @@ static b8 validate(const gpu_info::aggregate_t *t)
     if (!t->features.multi_draw_indirect) return false;
     if (!t->features.subgroup_size_control) return false;
     if (!t->features.compute_full_subgroups) return false;
+    if (!t->features.draw_indirect_first_instance) return false;
 
     if (t->format.depth_attachment_image == VK_FORMAT_UNDEFINED) return false;
     if (t->format.interaction_attachment_image == VK_FORMAT_UNDEFINED) return false;
@@ -165,6 +166,7 @@ static void get_features(gpu_info::aggregate_t *t)
     t->features.multi_draw_indirect = features2.features.multiDrawIndirect;
     t->features.subgroup_size_control = features13.subgroupSizeControl;
     t->features.compute_full_subgroups = features13.computeFullSubgroups;
+    t->features.draw_indirect_first_instance = features2.features.drawIndirectFirstInstance;
 }
 
 

@@ -101,12 +101,12 @@ namespace memory::array
     b8 initialize(array_t &p, u32 data_stride, u32 container_size, PFN_allocate_function allocate_function);
 
     void *allocate(array_t &p);
-    void free(array_t& p, u32 idx);
+    void free(array_t &p, u32 idx);
     void *find(const array_t &p, u32 idx);
 
 
     template<typename T>
-    T *allocate(array_t& p)
+    T *allocate(array_t &p)
     {
         return (T *) allocate(p);
     }
@@ -136,16 +136,67 @@ namespace memory::gpu_block
 // ==================================================
 namespace memory::resource_pool
 {
+    constexpr u16 invalid_id = 0xffffu;
+
     b8 initialize(resource_pool_t &p, u32 data_stride, u32 container_size, PFN_allocate_function allocate_function);
     b8 initialize(resource_pool_id16_t &p, u32 data_stride, u32 container_size, PFN_allocate_function allocate_function);
+
+    void clear(resource_pool_t &p);
+    void clear(resource_pool_id16_t &p);
 
     void *allocate(resource_pool_t &p);
     void *allocate(resource_pool_id16_t &p, u16 id);
 
-    inline u32 size(const resource_pool_t &p) { return p.size; }
-    inline u32 size(const resource_pool_id16_t &p) { return size(p._); }
-    inline u32 max_used(const resource_pool_t &p) { return p.max_used; }
-    inline u32 max_used(const resource_pool_id16_t &p) { return max_used(p._); }
+
+    inline u32 size(const resource_pool_t &p)
+    {
+        return p.size;
+    }
+
+
+    inline u32 size(const resource_pool_id16_t &p)
+    {
+        return size(p._);
+    }
+
+
+    inline u32 max_used(const resource_pool_t &p)
+    {
+        return p.max_used;
+    }
+
+
+    inline u32 max_used(const resource_pool_id16_t &p)
+    {
+        return max_used(p._);
+    }
+
+
+    inline void *get_at(const resource_pool_t &p, const u16 idx)
+    {
+        assert(idx < p.size);
+        return p.data + idx * p.data_stride;
+    }
+
+
+    inline void *get_at(const resource_pool_id16_t &p, const u16 idx)
+    {
+        return get_at(p._, idx);
+    }
+
+
+    template<typename T>
+    T *get_at(const resource_pool_t &p, const u16 idx)
+    {
+        return (T *) get_at(p, idx);
+    }
+
+
+    template<typename T>
+    T *get_at(const resource_pool_id16_t &p, const u16 idx)
+    {
+        return (T *) get_at(p, idx);
+    }
 
 
     template<typename T>
@@ -167,6 +218,7 @@ namespace memory::resource_pool
 
     u32 get_index(const resource_pool_t &p, const void *ptr);
     u32 get_index(const resource_pool_id16_t &p, const void *ptr);
+
 
     void *find(const resource_pool_id16_t &p, u16 id);
 
@@ -252,6 +304,7 @@ namespace memory
     template<typename T>
     T *allocate_from_temporary_block_1(const u32 count)
     {
+        assert(count <= (~u32{0}) / sizeof(T));
         return (T *) allocate_from_temporary_block_1(sizeof(T) * count);
     }
 
@@ -259,6 +312,7 @@ namespace memory
     template<typename T>
     T *allocate_from_temporary_block_2(const u32 count)
     {
+        assert(count <= (~u32{0}) / sizeof(T));
         return (T *) allocate_from_temporary_block_2(sizeof(T) * count);
     }
 
@@ -266,18 +320,22 @@ namespace memory
     template<typename T>
     T *allocate_from_core_block(const u32 count)
     {
+        assert(count <= (~u32{0}) / sizeof(T));
         return (T *) allocate_from_core_block(sizeof(T) * count);
     }
 
 
     inline u32 padding_for_alignment(const u32 current_size, const u32 alignment)
     {
+        assert(alignment != 0 && (alignment & (alignment - 1)) == 0);
         return (alignment - (current_size & (alignment - 1))) & (alignment - 1);
     }
 
 
     inline u32 align_to_alignment(const u32 current_size, const u32 alignment)
     {
-        return (current_size + alignment - 1) & ~(alignment - 1);
+        const u32 padding = padding_for_alignment(current_size, alignment);
+        assert(current_size <= (~u32{0}) - padding);
+        return current_size + padding;
     }
 }

@@ -200,6 +200,7 @@ namespace math
 {
     constexpr u32 divide_round_up(const u32 v, const u32 d)
     {
+        assert(d != 0);
         return v / d + (v % d != 0);
     }
 
@@ -212,7 +213,20 @@ namespace math
 
     inline f32 log2(const f32 v)
     {
+        assert(v > 0.0f);
         return ::log2f(v);
+    }
+
+
+    inline f32 abs(const f32 v)
+    {
+        return ::fabsf(v);
+    }
+
+
+    inline b8 is_finite(const f32 v)
+    {
+        return __builtin_isfinite(v);
     }
 
 
@@ -248,6 +262,7 @@ namespace math
 
     inline u64 miliseconds_to_nanoseconds(const u64 ms)
     {
+        assert(ms <= (~u64{0}) / 1000000);
         return ms * 1000000;
     }
 
@@ -271,8 +286,9 @@ namespace math
 
 
     template<typename T>
-    u32 clamp(T c, const T min, const T max)
+    T clamp(T c, const T min, const T max)
     {
+        assert(!(max < min));
         c = c < min ? min : c;
         c = c > max ? max : c;
         return c;

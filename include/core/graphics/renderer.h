@@ -32,6 +32,7 @@ namespace renderer
     inline u32 swapchain_image_count = 0;
     inline VkImage swapchain_image_array[max_swapchain_image_count] = {};
     inline VkImageView swapchain_image_view_array[max_swapchain_image_count] = {};
+    inline VkSemaphore swapchain_present_wait_semaphores[max_swapchain_image_count] = {};
 
     struct image_t
     {
@@ -99,7 +100,6 @@ namespace renderer
         u32 acquired_swapchain_image_idx;
         VkSemaphore acquired_swapchain_image;
         VkSemaphore geometry_pass_completed;
-        VkSemaphore post_process_pass_completed;
         VkSemaphore gpu_transfer_completed;
         VkSemaphore mesh_culling_completed;
         VkSemaphore light_culling_completed;
@@ -110,41 +110,17 @@ namespace renderer
             u32 max_workgroup_size_x;
             u32 max_workgroup_size_y;
 
-            struct
+            struct pipeline_t
             {
                 VkPipeline handle;
                 VkPipelineLayout layout;
-            } light_accumulator;
-
-            struct
-            {
-                VkPipeline handle;
-                VkPipelineLayout layout;
-            } mesh_culling;
-
-            struct
-            {
-                VkPipeline handle;
-                VkPipelineLayout layout;
-            } light_preparation;
-
-            struct
-            {
-                VkPipeline handle;
-                VkPipelineLayout layout;
-            } light_tile_culling;
-
-            struct
-            {
-                VkPipeline handle;
-                VkPipelineLayout layout;
-            } light_slice_culling;
-
-            struct
-            {
-                VkPipeline handle;
-                VkPipelineLayout layout;
-            } light_cluster_compaction;
+            };
+            pipeline_t light_accumulator;
+            pipeline_t mesh_culling;
+            pipeline_t light_preparation;
+            pipeline_t light_tile_culling;
+            pipeline_t light_slice_culling;
+            pipeline_t light_cluster_compaction;
         } pipeline;
 
 
@@ -177,5 +153,5 @@ namespace renderer
     void lock_queue_mutex();
     void unlock_queue_mutex();
 
-    void draw_frame();
+    void draw_frame(f32 delta_time);
 }

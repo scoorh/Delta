@@ -98,7 +98,7 @@ namespace resource::material
                 src->outline_priority = materials[m]->outline_priority;
 
                 cmd.buffer.dst_offset = renderer::frames[f].data_offset.materials + materials[m]->descriptor_index * sizeof(shader::material_t);
-                cmd.buffer.src_offset = m * sizeof(shader::material_t);
+                cmd.buffer.src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
 
                 gpu_transfer_work::send_buffer_cmd(*gpu_transfer_work, cmd);
             }

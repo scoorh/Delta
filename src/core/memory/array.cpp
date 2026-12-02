@@ -5,6 +5,8 @@ namespace memory::array
 {
     b8 initialize(array_t& p, const u32 data_stride, const u32 container_size, const PFN_allocate_function allocate_function)
     {
+        assert(data_stride != 0);
+        assert(container_size <= (~u32{0}) / data_stride);
         p.used = 0;
         p.data_stride = data_stride;
         p.size = container_size;
@@ -41,7 +43,7 @@ namespace memory::array
 
     void *find(const array_t& p, const u32 idx)
     {
-        if (idx > p.used)
+        if (idx >= p.used)
             return nullptr;
 
         return p.data + idx * p.data_stride;

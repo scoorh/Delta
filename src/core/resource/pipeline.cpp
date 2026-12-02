@@ -9,6 +9,8 @@ namespace resource::pipeline
 {
     pipeline_t *create(const setup_t &setup, const VkShaderModule *shader_module_array)
     {
+        assert(setup.layout_idx < pipeline_layout::count);
+
         auto pipeline = find(setup.id);
         if (pipeline)
             return pipeline;
@@ -118,7 +120,6 @@ static b8 create_graphics_handle(resource::pipeline_t &pipeline, const resource:
     _.color_blend_state.blendConstants[1] = 1.0f;
     _.color_blend_state.blendConstants[2] = 1.0f;
     _.color_blend_state.blendConstants[3] = 1.0f;
-    _.color_blend_state.blendConstants[4] = 1.0f;
     _.dynamic_states[0] = VK_DYNAMIC_STATE_VIEWPORT;
     _.dynamic_states[1] = VK_DYNAMIC_STATE_SCISSOR;
     _.dynamic_state.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;

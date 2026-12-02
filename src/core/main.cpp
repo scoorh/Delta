@@ -7,6 +7,8 @@ int main()
     memory::initialize();
     dll::initialize();
     renderer::initialize();
+    input::initialize();
+
 
     file::resource_package::load_everything("data/startup.package");
     scene::camera.near_z = 0.1f;
@@ -18,12 +20,14 @@ int main()
 
     window::show();
 
+    f32 delta_time = 0.0f;
+
     while (true)
     {
         if (window::process_message())
             break;
-
-        renderer::draw_frame();
+        input::process_input(delta_time);
+        renderer::draw_frame(delta_time);
     }
 
     return 0;
