@@ -100,8 +100,8 @@ namespace math::matrix4x4
         assert(math::is_finite(aspect_ratio) && aspect_ratio > 0.0f);
         assert(field_of_view > 0.0f && field_of_view < math::pi);
         assert(math::is_finite(near_z) && near_z > 0.0f);
-        const float tanhfov = math::tan(field_of_view * 0.5f);
-        const float f = 1.0f / tanhfov;
+        const f32 tanhfov = math::tan(field_of_view * 0.5f);
+        const f32 f = 1.0f / tanhfov;
         matrix4x4_t m = identity();
         m.array[0] = f / aspect_ratio;
         m.array[5] = -f;
@@ -118,7 +118,7 @@ namespace math::matrix4x4
         assert(math::is_finite(aspect_ratio) && aspect_ratio > 0.0f);
         assert(field_of_view > 0.0f && field_of_view < math::pi);
         assert(math::is_finite(near_z) && near_z > 0.0f);
-        const float tanhfov = math::tan(field_of_view * 0.5f);
+        const f32 tanhfov = math::tan(field_of_view * 0.5f);
         matrix4x4_t m = identity();
         m.array[0] = aspect_ratio * tanhfov;
         m.array[5] = -tanhfov;

@@ -32,7 +32,7 @@ namespace resource::pipeline
         pipeline->handle = nullptr;
         pipeline->layout = pipeline_layouts.array[setup.layout_idx];
 
-        bool r = !setup.is_compute ? create_graphics_handle(*pipeline, setup, shader_module_array) : create_compute_handle(*pipeline, setup, shader_module_array);
+        b8 r = !setup.is_compute ? create_graphics_handle(*pipeline, setup, shader_module_array) : create_compute_handle(*pipeline, setup, shader_module_array);
 
         if (!r)
         {
@@ -64,6 +64,13 @@ namespace resource::pipeline
 
 static b8 create_graphics_handle(resource::pipeline_t &pipeline, const resource::pipeline::setup_t &setup, const VkShaderModule *shader_module_array)
 {
+    namespace draw_mesh_layout = resource::pipeline_layout::draw_mesh;
+    namespace light_accumulator_layout = resource::pipeline_layout::light_accumulator;
+    constexpr u32 max_color_attachments =
+        draw_mesh_layout::color_attachment_count > light_accumulator_layout::color_attachment_count
+            ? draw_mesh_layout::color_attachment_count
+            : light_accumulator_layout::color_attachment_count;
+
     if (!shader_module_array[resource::pipeline::vertex_shader_module_idx])
     {
         logger::error(logger::code::missing_vertex_shader, setup.vertex_shader_id);
@@ -77,7 +84,7 @@ static b8 create_graphics_handle(resource::pipeline_t &pipeline, const resource:
 
     struct
     {
-        VkFormat attachment_formats[5];
+        VkFormat attachment_formats[max_color_attachments];
         VkPipelineShaderStageCreateInfo stages[2];
         VkPipelineVertexInputStateCreateInfo vertex_input_state;
         VkPipelineInputAssemblyStateCreateInfo input_assembly_state;
@@ -86,7 +93,7 @@ static b8 create_graphics_handle(resource::pipeline_t &pipeline, const resource:
         VkPipelineMultisampleStateCreateInfo multisample_state;
         VkPipelineDepthStencilStateCreateInfo depth_stencil_state;
         VkPipelineColorBlendStateCreateInfo color_blend_state;
-        VkPipelineColorBlendAttachmentState blend_attachments[5];
+        VkPipelineColorBlendAttachmentState blend_attachments[max_color_attachments];
         VkDynamicState dynamic_states[2];
         VkPipelineDynamicStateCreateInfo dynamic_state;
         VkPipelineRenderingCreateInfo rendering_state;
@@ -152,37 +159,37 @@ static b8 create_graphics_handle(resource::pipeline_t &pipeline, const resource:
     {
         case resource::pipeline_layout::draw_mesh::idx:
         case resource::pipeline_layout::draw_ui::idx:
-            _.color_blend_state.attachmentCount = 5;
-            _.rendering_state.colorAttachmentCount = 5;
+            _.color_blend_state.attachmentCount = draw_mesh_layout::color_attachment_count;
+            _.rendering_state.colorAttachmentCount = draw_mesh_layout::color_attachment_count;
             _.rendering_state.depthAttachmentFormat = gpu_info::format->depth_attachment_image;
-            _.attachment_formats[0] = gpu_info::format->color_attachment_image;
-            _.attachment_formats[1] = gpu_info::format->mraos_attachment_image;
-            _.attachment_formats[2] = gpu_info::format->material_attachment_image;
-            _.attachment_formats[3] = gpu_info::format->normal_attachment_image;
-            _.attachment_formats[4] = gpu_info::format->interaction_attachment_image;
+            _.attachment_formats[draw_mesh_layout::color_attachment_idx] = gpu_info::format->color_attachment_image;
+            _.attachment_formats[draw_mesh_layout::mraos_attachment_idx] = gpu_info::format->mraos_attachment_image;
+            _.attachment_formats[draw_mesh_layout::material_attachment_idx] = gpu_info::format->material_attachment_image;
+            _.attachment_formats[draw_mesh_layout::normal_attachment_idx] = gpu_info::format->normal_attachment_image;
+            _.attachment_formats[draw_mesh_layout::interaction_attachment_idx] = gpu_info::format->interaction_attachment_image;
 
             if (setup.write_to_color_attachment)
-                _.blend_attachments[0].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+                _.blend_attachments[draw_mesh_layout::color_attachment_idx].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
             if (setup.write_to_mraos_attachment)
-                _.blend_attachments[1].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+                _.blend_attachments[draw_mesh_layout::mraos_attachment_idx].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
             if (setup.write_to_material_attachment)
-                _.blend_attachments[2].colorWriteMask = VK_COLOR_COMPONENT_R_BIT;
+                _.blend_attachments[draw_mesh_layout::material_attachment_idx].colorWriteMask = VK_COLOR_COMPONENT_R_BIT;
             if (setup.write_to_normal_attachment)
-                _.blend_attachments[3].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT;
+                _.blend_attachments[draw_mesh_layout::normal_attachment_idx].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT;
             if (setup.write_to_interaction_attachment)
-                _.blend_attachments[4].colorWriteMask = VK_COLOR_COMPONENT_R_BIT;
+                _.blend_attachments[draw_mesh_layout::interaction_attachment_idx].colorWriteMask = VK_COLOR_COMPONENT_R_BIT;
 
             break;
 
         case resource::pipeline_layout::light_accumulator::idx:
-            _.color_blend_state.attachmentCount = 1;
-            _.rendering_state.colorAttachmentCount = 1;
+            _.color_blend_state.attachmentCount = light_accumulator_layout::color_attachment_count;
+            _.rendering_state.colorAttachmentCount = light_accumulator_layout::color_attachment_count;
             _.depth_stencil_state.depthTestEnable = false;
             _.depth_stencil_state.depthWriteEnable = false;
-            _.attachment_formats[0] = gpu_info::swapchain->format;
+            _.attachment_formats[light_accumulator_layout::color_attachment_idx] = gpu_info::swapchain->format;
 
             if (setup.write_to_color_attachment)
-                _.blend_attachments[0].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+                _.blend_attachments[light_accumulator_layout::color_attachment_idx].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
             break;
 
         default:

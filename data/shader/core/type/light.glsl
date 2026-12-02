@@ -1,13 +1,8 @@
-#ifndef LIGHT_GLSL
-#define LIGHT_GLSL
+#ifndef light_glsl
+#define light_glsl
 
 
 #include "common.glsl"
-
-
-const uint directional_light = 1;
-const uint point_light = 2;
-const uint spot_light = 3;
 
 
 struct light_preparation_t
@@ -19,9 +14,9 @@ struct light_preparation_t
 };
 
 
-#ifdef LIGHT_DATA_SSBO_SET
-layout(std430, set = LIGHT_DATA_SSBO_SET, binding = LIGHT_DATA_SSBO_BINDING)
-LIGHT_DATA_SSBO_ACCESS buffer light_preparationaration_ssbo_t
+#ifdef light_data_ssbo_set
+layout(std430, set = light_data_ssbo_set, binding = light_data_ssbo_binding)
+light_data_ssbo_access buffer light_preparationaration_ssbo_t
 {
     light_preparation_t light_preparation_data[];
 };
@@ -46,14 +41,14 @@ struct light_t
 };
 
 
-layout(std430, set = LIGHT_SSBO_SET, binding = LIGHT_SSBO_BINDING)
-LIGHT_SSBO_ACCESS buffer light_ssbo_t
+layout(std430, set = light_ssbo_set, binding = light_ssbo_binding)
+light_ssbo_access buffer light_ssbo_t
 {
     light_t lights[];
 };
 
 
-#ifdef LIGHT_SSBO_WRITABLE
+#ifdef light_ssbo_writable
 void set_light_position_vs(uint idx, vec3 p) { lights[idx].position_vs = p; }
 void set_light_direction_vs(uint idx, vec3 d) { lights[idx].direction_vs = d; }
 #endif

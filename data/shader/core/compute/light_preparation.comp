@@ -1,5 +1,5 @@
 #version 450
-#define LIGHT_PREPARATION_PIPELINE
+#define light_preparation_pipeline_layout
 #include "../type/common.glsl"
 #include "../type/frame_uniform.glsl"
 #include "../type/light.glsl"
@@ -22,12 +22,12 @@ void main()
 
     uint type = light_type(i);
 
-    if (type != directional_light)
+    if (type != directional_light_type)
     {
         set_light_position_vs(i, (view_matrix() * vec4(light_position_ws(i), 1.0)).xyz);
     }
 
-    if (type != point_light)
+    if (type != point_light_type)
     {
         set_light_direction_vs(i, mat3(view_matrix()) * light_direction_ws(i));
     }

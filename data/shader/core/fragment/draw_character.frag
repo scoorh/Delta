@@ -1,5 +1,6 @@
 #version 450
-#define DRAW_MESH_PIPELINE
+#define draw_mesh_pipeline_layout
+#define fragment_shader
 #include "../type/common.glsl"
 #include "../type/frame_uniform.glsl"
 #include "../type/material.glsl"

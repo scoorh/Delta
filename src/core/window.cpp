@@ -47,7 +47,7 @@ static void get_instance()
 
 static void handle_mouse_button(const HWND window_handle, const input::key_t key, const b8 down, const WPARAM wparam)
 {
-    constexpr WORD mouse_button_mask = MK_LBUTTON | MK_RBUTTON | MK_MBUTTON | MK_XBUTTON1 | MK_XBUTTON2;
+    constexpr u16 mouse_button_mask = MK_LBUTTON | MK_RBUTTON | MK_MBUTTON | MK_XBUTTON1 | MK_XBUTTON2;
 
     input::set_key_state(key, down);
     if (down && GetCapture() != window_handle)
@@ -57,7 +57,7 @@ static void handle_mouse_button(const HWND window_handle, const input::key_t key
 }
 
 
-static LRESULT main_window_proc(const HWND window_handle, const UINT message, const WPARAM wparam, const LPARAM lparam) {
+static LRESULT main_window_proc(const HWND window_handle, const u32 message, const WPARAM wparam, const LPARAM lparam) {
     switch (message) {
         case WM_DESTROY:
             PostQuitMessage(0);
@@ -119,9 +119,9 @@ static LRESULT main_window_proc(const HWND window_handle, const UINT message, co
         case WM_INPUT:
         {
             RAWINPUT raw;
-            UINT size = sizeof(raw);
+            u32 size = sizeof(raw);
 
-            const UINT result = GetRawInputData(
+            const u32 result = GetRawInputData(
                 (HRAWINPUT) lparam,
                 RID_INPUT,
                 &raw,

@@ -186,6 +186,8 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/src/core/tools/export_meshes.cmake")
 
 add_custom_target(compile_shaders
         COMMAND ${CMAKE_COMMAND}
+        "-DPYTHON_EXECUTABLE=${Python3_EXECUTABLE}"
+        "-DSHADER_HEADER=${CMAKE_CURRENT_SOURCE_DIR}/include/core/resource/shader.h"
         "-DSOURCE_DIR=${CMAKE_SOURCE_DIR}/data/shader"
         "-DDEST_DIR=${SHADER_OUT_DIR}"
         -P "${CMAKE_SOURCE_DIR}/src/core/tools/compile_shaders.cmake"

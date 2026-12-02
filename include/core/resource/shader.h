@@ -11,26 +11,42 @@ namespace resource
     // ==================================================
     namespace shader
     {
+        // ==================================================
+        // constants declarations are exported to glsl with same name
+        // ==================================================
+        inline namespace constants
+        {
+            constexpr u32 compute_wave_size = 32;
+            constexpr u32 light_culling_workgroup_size = 128;
+            constexpr u32 light_culling_tile_shift = 5; // 4=16x16, 5=32x32, 6=64x64
+            constexpr u32 light_culling_tile_size = 1u << light_culling_tile_shift;
+            constexpr u32 light_culling_slice_count = 32;
+            constexpr u32 invalid_light_offset = 0xffffffffu;
+            constexpr s32 light_accumulator_debug = 0;
+
+            constexpr u32 color_attachment_image_idx = 0;
+            constexpr u32 normal_attachment_image_idx = 1;
+            constexpr u32 mraos_attachment_image_idx = 2;
+            constexpr u32 material_attachment_image_idx = 3;
+            constexpr u32 depth_attachment_image_idx = 4;
+
+            constexpr f32 min_roughness = 0.045f;
+            constexpr u32 invalid_material_idx = 0xffffu;
+            constexpr u32 directional_light_type = 1;
+            constexpr u32 point_light_type = 2;
+            constexpr u32 spot_light_type = 3;
+        }
+
         //TODO:  duplicate of renderer::
         constexpr u32 max_render_width = 1920;
         constexpr u32 max_render_height = 1080;
-
         constexpr u32 max_light_count = 1024;
-        constexpr u32 light_culling_tile_shift = 5; //4=16x16, 5=32x32, 6=64x64
-        constexpr u32 light_culling_tile_size = 1u << light_culling_tile_shift;
-        constexpr u32 light_culling_slice_count = 32;
         constexpr u32 light_culling_max_grid_width = math::divide_round_up(max_render_width, light_culling_tile_size);
         constexpr u32 light_culling_max_grid_height = math::divide_round_up(max_render_height, light_culling_tile_size);
         constexpr u32 light_culling_max_tile_count = light_culling_max_grid_width * light_culling_max_grid_height;
         constexpr u32 light_culling_max_cluster_count = light_culling_max_tile_count * light_culling_slice_count;
         constexpr u32 light_culling_index_budget_per_cluster = 8;
         constexpr u32 light_culling_max_light_index_capacity = light_culling_max_cluster_count * light_culling_index_budget_per_cluster;
-
-        constexpr u32 color_attachment_image_idx = 0;
-        constexpr u32 normal_attachment_image_idx = 1;
-        constexpr u32 mraos_attachment_image_idx = 2;
-        constexpr u32 material_attachment_image_idx = 3;
-        constexpr u32 depth_attachment_image_idx = 4;
 
 
         // ==================================================
@@ -125,9 +141,9 @@ namespace resource
         // ==================================================
         enum class light_type_e : u32
         {
-            directional = 1,
-            point = 2,
-            spot = 3
+            directional = directional_light_type,
+            point = point_light_type,
+            spot = spot_light_type
         };
 
         struct light_t
@@ -326,7 +342,7 @@ namespace resource
 
 
     // ==================================================
-    // descriptor set layout
+    // descriptor set layout, binding idx is exported to glsl
     // ==================================================
     namespace descriptor_set_layout
     {
@@ -488,26 +504,11 @@ namespace resource
 
 
     // ==================================================
-    // pipeline layout
+    // pipeline layout, set idx is exported to glsl
     // ==================================================
     namespace pipeline_layout
     {
         constexpr u32 count = 6;
-
-
-        // ==================================================
-        // draw ui
-        // ==================================================
-        namespace draw_ui
-        {
-            constexpr u32 idx = 0;
-
-            constexpr u32 descriptor_count = 3;
-
-            constexpr u32 frame_data_descriptor_idx = 0;
-            constexpr u32 ui_data_descriptor_idx = 1;
-            constexpr u32 image_data_descriptor_idx = 2;
-        }
 
 
         // ==================================================
@@ -542,6 +543,35 @@ namespace resource
             constexpr u32 frame_data_descriptor_idx = 0;
             constexpr u32 mesh_data_descriptor_idx = 1;
             constexpr u32 image_data_descriptor_idx = 2;
+
+            constexpr u32 color_attachment_count = 5;
+            constexpr u32 color_attachment_idx = 0;
+            constexpr u32 mraos_attachment_idx = 1;
+            constexpr u32 material_attachment_idx = 2;
+            constexpr u32 normal_attachment_idx = 3;
+            constexpr u32 interaction_attachment_idx = 4;
+        }
+
+
+        // ==================================================
+        // draw ui
+        // ==================================================
+        namespace draw_ui
+        {
+            constexpr u32 idx = 0;
+
+            constexpr u32 descriptor_count = 3;
+
+            constexpr u32 frame_data_descriptor_idx = 0;
+            constexpr u32 ui_data_descriptor_idx = 1;
+            constexpr u32 image_data_descriptor_idx = 2;
+
+            constexpr u32 color_attachment_count = 5;
+            constexpr u32 color_attachment_idx = 0;
+            constexpr u32 mraos_attachment_idx = 1;
+            constexpr u32 material_attachment_idx = 2;
+            constexpr u32 normal_attachment_idx = 3;
+            constexpr u32 interaction_attachment_idx = 4;
         }
 
 
@@ -557,6 +587,9 @@ namespace resource
             constexpr u32 frame_data_descriptor_idx = 0;
             constexpr u32 image_data_descriptor_idx = 1;
             constexpr u32 light_data_descriptor_idx = 2;
+
+            constexpr u32 color_attachment_count = 1;
+            constexpr u32 color_attachment_idx = 0;
 
             struct push_constant_t
             {

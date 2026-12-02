@@ -19,7 +19,7 @@ namespace math::linear_color
 
 static f32 srgb_to_linear(const u8 v)
 {
-    const f32 c = (float)v / 255.0f;
+    const f32 c = (f32)v / 255.0f;
     return c <= 0.04045f
         ? c / 12.92f
         : powf((c + 0.055f) / 1.055f, 2.4f);

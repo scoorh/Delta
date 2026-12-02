@@ -1,9 +1,5 @@
-#ifndef MATERIAL_GLSL
-#define MATERIAL_GLSL
-
-
-const float min_roughness = 0.045;
-const uint invalid_material_idx = 0xffffu;
+#ifndef material_glsl
+#define material_glsl
 
 
 struct material_t
@@ -19,8 +15,8 @@ struct material_t
 };
 
 
-layout(set = MATERIAL_SSBO_SET, binding = MATERIAL_SSBO_BINDING)
-MATERIAL_SSBO_ACCESS buffer material_ssbo_t
+layout(set = material_ssbo_set, binding = material_ssbo_binding)
+material_ssbo_access buffer material_ssbo_t
 {
     material_t materials[];
 };

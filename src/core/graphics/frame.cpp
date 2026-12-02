@@ -49,7 +49,7 @@ namespace renderer
             frame->gpu_transfer_work->booked = true;
             frame->gpu_transfer_completed = frame->gpu_transfer_work->transfer_completed;
 
-            frame->pipeline.compute_wave_size = 32;
+            frame->pipeline.compute_wave_size = resource::shader::compute_wave_size;
             frame->pipeline.max_workgroup_size_x = gpu_info::limit->max_compute_work_group_x;
             frame->pipeline.max_workgroup_size_y = gpu_info::limit->max_compute_work_group_y;
 
@@ -380,7 +380,7 @@ static void create_data_buffer(renderer::frame_t *frame, const u8 frame_idx)
 
 static void update_descriptor_sets(renderer::frame_t *frame)
 {
-    constexpr uint32_t write_count = 16;
+    constexpr u32 write_count = 16;
     VkDescriptorBufferInfo descriptor_buffer_info[write_count] = {};
     VkWriteDescriptorSet descriptor_write[write_count] = {};
 

@@ -29,7 +29,7 @@ static b8 register_camera_controls()
 }
 
 
-int main()
+s32 main()
 {
     settings::initialize();
     memory::initialize();

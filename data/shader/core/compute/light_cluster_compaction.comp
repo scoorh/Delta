@@ -2,13 +2,14 @@
 #extension GL_KHR_shader_subgroup_basic : require
 #extension GL_KHR_shader_subgroup_ballot : require
 #extension GL_KHR_shader_subgroup_arithmetic : require
-#define LIGHT_CLUSTER_COMPACTION_PIPELINE
+#define light_culling_pipeline_layout
+#define light_cluster_compaction
 #include "../type/common.glsl"
 #include "../type/frame_uniform.glsl"
 #include "../type/light_culling.glsl"
 
 
-layout(local_size_x = 128) in;
+layout(local_size_x = light_culling_workgroup_size) in;
 
 
 uint allocate_light_indices(uint count);
@@ -17,7 +18,7 @@ uint allocate_light_indices(uint count);
 void main()
 {
     uint tile_count = light_tile_count();
-    uint cluster_count = tile_count * slice_count;
+    uint cluster_count = tile_count * light_culling_slice_count;
     uint tile_idx = gl_WorkGroupID.x * gl_NumSubgroups + gl_SubgroupID;
     uint slice_idx = gl_WorkGroupID.y;
     uint cluster_idx = slice_idx * tile_count + tile_idx;

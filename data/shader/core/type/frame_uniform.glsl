@@ -1,9 +1,9 @@
-#ifndef FRAME_UNIFORM_GLSL
-#define FRAME_UNIFORM_GLSL
+#ifndef frame_uniform_glsl
+#define frame_uniform_glsl
 
 
-layout(std140, set = FRAME_UNIFORM_SET, binding = FRAME_UNIFORM_BINDING)
-FRAME_UNIFORM_ACCESS uniform frame_uniform_t
+layout(std140, set = frame_uniform_set, binding = frame_uniform_binding)
+frame_uniform_access uniform frame_uniform_t
 {
     mat4 view;
     mat4 projection;

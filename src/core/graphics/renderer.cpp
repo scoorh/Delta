@@ -155,53 +155,58 @@ static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
     vulkan::vkCmdPipelineBarrier2(cmd, &layout_transition_barrier_dependency_info);
 
 
-    constexpr u32 color_attachment_count = 5;
-    VkRenderingAttachmentInfo color_attachment_info[color_attachment_count] = {};
+    namespace layout = resource::pipeline_layout::draw_mesh;
+    VkRenderingAttachmentInfo color_attachment_info[layout::color_attachment_count] = {};
+    auto &color_attachment = color_attachment_info[layout::color_attachment_idx];
+    auto &mraos_attachment = color_attachment_info[layout::mraos_attachment_idx];
+    auto &material_attachment = color_attachment_info[layout::material_attachment_idx];
+    auto &normal_attachment = color_attachment_info[layout::normal_attachment_idx];
+    auto &interaction_attachment = color_attachment_info[layout::interaction_attachment_idx];
     VkRenderingAttachmentInfo depth_attachment_info = {};
 
-    color_attachment_info[0].sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    color_attachment_info[0].imageView = renderer::attachment_image_view.color;
-    color_attachment_info[0].imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
-    color_attachment_info[0].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    color_attachment_info[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    color_attachment_info[0].clearValue.color.float32[0] = 0.39f;
-    color_attachment_info[0].clearValue.color.float32[1] = 0.58f;
-    color_attachment_info[0].clearValue.color.float32[2] = 0.93f;
-    color_attachment_info[0].clearValue.color.float32[3] = 1.0f;
+    color_attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    color_attachment.imageView = renderer::attachment_image_view.color;
+    color_attachment.imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
+    color_attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    color_attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    color_attachment.clearValue.color.float32[0] = 0.39f;
+    color_attachment.clearValue.color.float32[1] = 0.58f;
+    color_attachment.clearValue.color.float32[2] = 0.93f;
+    color_attachment.clearValue.color.float32[3] = 1.0f;
 
-    color_attachment_info[1].sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    color_attachment_info[1].imageView = renderer::attachment_image_view.mraos;
-    color_attachment_info[1].imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
-    color_attachment_info[1].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    color_attachment_info[1].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    color_attachment_info[1].clearValue.color.float32[0] = 0.0f;
-    color_attachment_info[1].clearValue.color.float32[1] = 0.0f;
-    color_attachment_info[1].clearValue.color.float32[2] = 0.0f;
-    color_attachment_info[1].clearValue.color.float32[3] = 0.0f;
+    mraos_attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    mraos_attachment.imageView = renderer::attachment_image_view.mraos;
+    mraos_attachment.imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
+    mraos_attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    mraos_attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    mraos_attachment.clearValue.color.float32[0] = 0.0f;
+    mraos_attachment.clearValue.color.float32[1] = 0.0f;
+    mraos_attachment.clearValue.color.float32[2] = 0.0f;
+    mraos_attachment.clearValue.color.float32[3] = 0.0f;
 
-    color_attachment_info[2].sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    color_attachment_info[2].imageView = renderer::attachment_image_view.material;
-    color_attachment_info[2].imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
-    color_attachment_info[2].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    color_attachment_info[2].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    color_attachment_info[2].clearValue.color.uint32[0] = 0xffffffff;
+    material_attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    material_attachment.imageView = renderer::attachment_image_view.material;
+    material_attachment.imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
+    material_attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    material_attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    material_attachment.clearValue.color.uint32[0] = resource::shader::invalid_material_idx;
 
-    color_attachment_info[3].sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    color_attachment_info[3].imageView = renderer::attachment_image_view.normal;
-    color_attachment_info[3].imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
-    color_attachment_info[3].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    color_attachment_info[3].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    color_attachment_info[3].clearValue.color.float32[0] = 0.0f;
-    color_attachment_info[3].clearValue.color.float32[1] = 0.0f;
-    color_attachment_info[3].clearValue.color.float32[2] = 0.0f;
-    color_attachment_info[3].clearValue.color.float32[3] = 0.0f;
+    normal_attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    normal_attachment.imageView = renderer::attachment_image_view.normal;
+    normal_attachment.imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
+    normal_attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    normal_attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    normal_attachment.clearValue.color.float32[0] = 0.0f;
+    normal_attachment.clearValue.color.float32[1] = 0.0f;
+    normal_attachment.clearValue.color.float32[2] = 0.0f;
+    normal_attachment.clearValue.color.float32[3] = 0.0f;
 
-    color_attachment_info[4].sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    color_attachment_info[4].imageView = renderer::attachment_image_view.interaction[frame - renderer::frames];
-    color_attachment_info[4].imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
-    color_attachment_info[4].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    color_attachment_info[4].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    color_attachment_info[4].clearValue.color.uint32[0] = 0xffffffff;
+    interaction_attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    interaction_attachment.imageView = renderer::attachment_image_view.interaction[frame - renderer::frames];
+    interaction_attachment.imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
+    interaction_attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    interaction_attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    interaction_attachment.clearValue.color.uint32[0] = 0xffffffff;
 
     depth_attachment_info.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
     depth_attachment_info.imageView = renderer::attachment_image_view.depth;
@@ -216,7 +221,7 @@ static void geometry_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
     rendering_info.renderArea.extent.width = renderer::window_width;
     rendering_info.renderArea.extent.height = renderer::window_height;
     rendering_info.layerCount = 1;
-    rendering_info.colorAttachmentCount = color_attachment_count;
+    rendering_info.colorAttachmentCount = layout::color_attachment_count;
     rendering_info.pColorAttachments = color_attachment_info;
     rendering_info.pDepthAttachment = &depth_attachment_info;
 
@@ -311,21 +316,22 @@ static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
     vulkan::vkCmdPipelineBarrier2(cmd, &layout_transition_barrier_dependency_info);
 
 
-    constexpr u32 color_attachment_count = 1;
-    VkRenderingAttachmentInfo color_attachment_info[color_attachment_count] = {};
+    namespace layout = resource::pipeline_layout::light_accumulator;
+    VkRenderingAttachmentInfo color_attachment_info[layout::color_attachment_count] = {};
+    auto &color_attachment = color_attachment_info[layout::color_attachment_idx];
 
-    color_attachment_info[0].sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    color_attachment_info[0].imageView = renderer::swapchain_image_view_array[frame->acquired_swapchain_image_idx];
-    color_attachment_info[0].imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
-    color_attachment_info[0].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
-    color_attachment_info[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    color_attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    color_attachment.imageView = renderer::swapchain_image_view_array[frame->acquired_swapchain_image_idx];
+    color_attachment.imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
+    color_attachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+    color_attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
 
     VkRenderingInfo rendering_info = {};
     rendering_info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
     rendering_info.renderArea.extent.width = renderer::window_width;
     rendering_info.renderArea.extent.height = renderer::window_height;
     rendering_info.layerCount = 1;
-    rendering_info.colorAttachmentCount = color_attachment_count;
+    rendering_info.colorAttachmentCount = layout::color_attachment_count;
     rendering_info.pColorAttachments = color_attachment_info;
 
     vulkan::vkCmdBeginRendering(cmd, &rendering_info);
@@ -418,7 +424,7 @@ static void transfer_frame_uniform(renderer::frame_t *frame)
     math::matrix4x4_t m;
     math::quaternion_t q = {1.0f, 0.0f, 0.0f, 0.0f};
 
-    static float rr = 0.0f;
+    static f32 rr = 0.0f;
     rr += 0.0015f;
     q = math::quaternion::from_euler(0.0f, rr, 0.0f);
 
@@ -748,7 +754,7 @@ static void dispatch_light_culling(VkCommandBuffer cmd, const u32 item_count, co
     assert(item_count > 0);
     assert(max_workgroup_count_x > 0);
     constexpr u32 subgroup_size = 32u;
-    constexpr u32 workgroup_size = 128u;
+    constexpr u32 workgroup_size = resource::shader::light_culling_workgroup_size;
     constexpr u32 subgroups_per_workgroup = workgroup_size / subgroup_size;
     const u32 group_count = (item_count - 1u) / subgroups_per_workgroup + 1u;
     const u32 group_count_x = math::min(group_count, max_workgroup_count_x);
@@ -762,7 +768,7 @@ static void dispatch_light_culling(VkCommandBuffer cmd, const u32 item_count, co
 static void dispatch_light_compaction(VkCommandBuffer cmd, const u32 tile_count, const u32 slice_count, const u32 max_workgroup_count_x, const u32 max_workgroup_count_y)
 {
     constexpr u32 subgroup_size = 32u;
-    constexpr u32 workgroup_size = 128u;
+    constexpr u32 workgroup_size = resource::shader::light_culling_workgroup_size;
     constexpr u32 subgroups_per_workgroup = workgroup_size / subgroup_size;
     const u32 group_count_x = math::divide_round_up(tile_count, subgroups_per_workgroup);
     const u32 group_count_y = slice_count;

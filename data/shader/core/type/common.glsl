@@ -1,117 +1,133 @@
-#ifndef HELPER_GLSL
-#define HELPER_GLSL
+#ifndef helper_glsl
+#define helper_glsl
 
 
-#ifndef _EXTENSIONS_
+#ifndef _extensions_
 #extension GL_ARB_separate_shader_objects : enable
 #extension GL_EXT_nonuniform_qualifier : enable
 #extension GL_EXT_samplerless_texture_functions : require
-#define _EXTENSIONS_
+#define _extensions_
 #endif
 
 
-const uint color_attachment_image_idx = 0;
-const uint normal_attachment_image_idx = 1;
-const uint mraos_attachment_image_idx = 2;
-const uint material_attachment_image_idx = 3;
-const uint depth_attachment_image_idx = 4;
+#include "shader_constants.glsl"
 
-
-const float inverse_255 = 1.0 / 255.0;
 const float pi = 3.14159265358979323846;
 const float inverse_pi = 0.31830988618379067154;
-const uint compute_wave_size = 32;
 
+#if defined(draw_mesh_pipeline_layout)
+#define frame_uniform_set pipeline_layout_draw_mesh_frame_data_descriptor_idx
+#define frame_uniform_binding descriptor_set_layout_frame_data_uniform_binding_idx
+#define frame_uniform_access readonly
+#define material_ssbo_set pipeline_layout_draw_mesh_frame_data_descriptor_idx
+#define material_ssbo_binding descriptor_set_layout_frame_data_materials_ssbo_binding_idx
+#define material_ssbo_access readonly
+#define mesh_vertex_ssbo_set pipeline_layout_draw_mesh_mesh_data_descriptor_idx
+#define mesh_vertex_ssbo_binding descriptor_set_layout_mesh_data_vertex_ssbo_array_binding_idx
+#define mesh_vertex_ssbo_access readonly
+#define mesh_instance_ssbo_set pipeline_layout_draw_mesh_mesh_data_descriptor_idx
+#define mesh_instance_ssbo_binding descriptor_set_layout_mesh_data_instances_ssbo_binding_idx
+#define mesh_instance_ssbo_access readonly
+#define mesh_instance_index_ssbo_set pipeline_layout_draw_mesh_mesh_data_descriptor_idx
+#define mesh_instance_index_ssbo_binding descriptor_set_layout_mesh_data_instance_indices_ssbo_binding_idx
+#define mesh_instance_index_ssbo_access readonly
+#define sampled_image_array_set pipeline_layout_draw_mesh_image_data_descriptor_idx
+#define sampled_image_array_binding descriptor_set_layout_image_data_sampled_images_binding_idx
+#define sampler_array_set pipeline_layout_draw_mesh_image_data_descriptor_idx
+#define sampler_array_binding descriptor_set_layout_image_data_samplers_binding_idx
 
-#ifdef DRAW_MESH_PIPELINE
-#define FRAME_UNIFORM_SET 0
-#define FRAME_UNIFORM_BINDING  0
-#define MATERIAL_SSBO_SET 0
-#define MATERIAL_SSBO_BINDING 1
-#define SAMPLED_IMAGE_ARRAY_SET 2
-#define SAMPLED_IMAGE_ARRAY_BINDING 0
-#define SAMPLER_ARRAY_SET 2
-#define SAMPLER_ARRAY_BINDING 1
+#elif defined(draw_ui_pipeline_layout)
+#define frame_uniform_set pipeline_layout_draw_ui_frame_data_descriptor_idx
+#define frame_uniform_binding descriptor_set_layout_frame_data_uniform_binding_idx
+#define frame_uniform_access readonly
+#define material_ssbo_set pipeline_layout_draw_ui_frame_data_descriptor_idx
+#define material_ssbo_binding descriptor_set_layout_frame_data_materials_ssbo_binding_idx
+#define material_ssbo_access readonly
+#define ui_instance_ssbo_set pipeline_layout_draw_ui_ui_data_descriptor_idx
+#define ui_instance_ssbo_binding descriptor_set_layout_ui_data_instances_ssbo_binding_idx
+#define ui_instance_ssbo_access readonly
+#define sampled_image_array_set pipeline_layout_draw_ui_image_data_descriptor_idx
+#define sampled_image_array_binding descriptor_set_layout_image_data_sampled_images_binding_idx
+#define sampler_array_set pipeline_layout_draw_ui_image_data_descriptor_idx
+#define sampler_array_binding descriptor_set_layout_image_data_samplers_binding_idx
+
+#elif defined(cull_mesh_pipeline_layout)
+#define frame_uniform_set pipeline_layout_mesh_culling_frame_data_descriptor_idx
+#define frame_uniform_binding descriptor_set_layout_frame_data_uniform_binding_idx
+#define frame_uniform_access readonly
+#define mesh_instance_ssbo_set pipeline_layout_mesh_culling_mesh_cull_data_descriptor_idx
+#define mesh_instance_ssbo_binding descriptor_set_layout_mesh_cull_data_instances_ssbo_binding_idx
+#define mesh_instance_ssbo_access readonly
+#define mesh_instance_index_ssbo_set pipeline_layout_mesh_culling_mesh_cull_data_descriptor_idx
+#define mesh_instance_index_ssbo_binding descriptor_set_layout_mesh_cull_data_instance_indices_ssbo_binding_idx
+#define mesh_instance_index_ssbo_access writeonly
+#define mesh_indirect_draw_cmd_data_ssbo_set pipeline_layout_mesh_culling_mesh_cull_data_descriptor_idx
+#define mesh_indirect_draw_cmd_data_ssbo_binding descriptor_set_layout_mesh_cull_data_indirect_draw_cmd_data_ssbo_binding_idx
+#define mesh_indirect_draw_cmd_data_ssbo_access readonly
+#define mesh_indirect_draw_cmd_ssbo_set pipeline_layout_mesh_culling_mesh_cull_data_descriptor_idx
+#define mesh_indirect_draw_cmd_ssbo_binding descriptor_set_layout_mesh_cull_data_indirect_draw_cmd_ssbo_binding_idx
+#define mesh_indirect_draw_cmd_ssbo_access
+
+#elif defined(light_accumulator_pipeline_layout)
+#define frame_uniform_set pipeline_layout_light_accumulator_frame_data_descriptor_idx
+#define frame_uniform_binding descriptor_set_layout_frame_data_uniform_binding_idx
+#define frame_uniform_access readonly
+#define material_ssbo_set pipeline_layout_light_accumulator_frame_data_descriptor_idx
+#define material_ssbo_binding descriptor_set_layout_frame_data_materials_ssbo_binding_idx
+#define material_ssbo_access readonly
+#define sampled_image_array_set pipeline_layout_light_accumulator_image_data_descriptor_idx
+#define sampled_image_array_binding descriptor_set_layout_image_data_sampled_images_binding_idx
+#define sampler_array_set pipeline_layout_light_accumulator_image_data_descriptor_idx
+#define sampler_array_binding descriptor_set_layout_image_data_samplers_binding_idx
+#define light_ssbo_set pipeline_layout_light_accumulator_light_data_descriptor_idx
+#define light_ssbo_binding descriptor_set_layout_light_data_lights_ssbo_binding_idx
+#define light_ssbo_access readonly
+#define light_cluster_ssbo_set pipeline_layout_light_accumulator_light_data_descriptor_idx
+#define light_cluster_ssbo_binding descriptor_set_layout_light_data_clusters_ssbo_binding_idx
+#define light_cluster_ssbo_access readonly
+#define light_index_ssbo_set pipeline_layout_light_accumulator_light_data_descriptor_idx
+#define light_index_ssbo_binding descriptor_set_layout_light_data_index_ssbo_binding_idx
+#define light_index_ssbo_access readonly
+
+#elif defined(light_preparation_pipeline_layout)
+#define frame_uniform_set pipeline_layout_light_preparation_frame_data_descriptor_idx
+#define frame_uniform_binding descriptor_set_layout_frame_data_uniform_binding_idx
+#define frame_uniform_access readonly
+#define light_ssbo_set pipeline_layout_light_preparation_light_data_descriptor_idx
+#define light_ssbo_binding descriptor_set_layout_light_data_lights_ssbo_binding_idx
+#define light_ssbo_access
+#define light_ssbo_writable
+#define light_data_ssbo_set pipeline_layout_light_preparation_preparation_data_descriptor_idx
+#define light_data_ssbo_binding descriptor_set_layout_light_preparation_light_data_ssbo_binding_idx
+#define light_data_ssbo_access readonly
+
+#elif defined(light_culling_pipeline_layout)
+#define frame_uniform_set pipeline_layout_light_culling_frame_data_descriptor_idx
+#define frame_uniform_binding descriptor_set_layout_frame_data_uniform_binding_idx
+#define frame_uniform_access readonly
+#define light_ssbo_set pipeline_layout_light_culling_light_data_descriptor_idx
+#define light_ssbo_binding descriptor_set_layout_light_data_lights_ssbo_binding_idx
+#define light_ssbo_access readonly
+#define light_tile_mask_ssbo_set pipeline_layout_light_culling_light_preparation_data_descriptor_idx
+#define light_tile_mask_ssbo_binding descriptor_set_layout_light_preparation_tile_mask_ssbo_binding_idx
+#define light_slice_mask_ssbo_set pipeline_layout_light_culling_light_preparation_data_descriptor_idx
+#define light_slice_mask_ssbo_binding descriptor_set_layout_light_preparation_slice_mask_ssbo_binding_idx
+#if defined(light_cluster_compaction)
+#define light_tile_mask_ssbo_access readonly
+#define light_slice_mask_ssbo_access readonly
+#define light_cluster_ssbo_set pipeline_layout_light_culling_light_data_descriptor_idx
+#define light_cluster_ssbo_binding descriptor_set_layout_light_data_clusters_ssbo_binding_idx
+#define light_cluster_ssbo_access writeonly
+#define light_index_ssbo_set pipeline_layout_light_culling_light_data_descriptor_idx
+#define light_index_ssbo_binding descriptor_set_layout_light_data_index_ssbo_binding_idx
+#define light_index_ssbo_access writeonly
+#define light_index_counter_ssbo_set pipeline_layout_light_culling_light_preparation_data_descriptor_idx
+#define light_index_counter_ssbo_binding descriptor_set_layout_light_preparation_index_counter_ssbo_binding_idx
+#define light_index_counter_ssbo_access
+#else
+#define light_tile_mask_ssbo_access writeonly
+#define light_slice_mask_ssbo_access writeonly
 #endif
-
-#ifdef LIGHT_ACCUMULATOR_PIPELINE
-#define FRAME_UNIFORM_SET 0
-#define FRAME_UNIFORM_BINDING 0
-#define MATERIAL_SSBO_SET 0
-#define MATERIAL_SSBO_BINDING 1
-#define SAMPLED_IMAGE_ARRAY_SET 1
-#define SAMPLED_IMAGE_ARRAY_BINDING 0
-#define SAMPLER_ARRAY_SET 1
-#define SAMPLER_ARRAY_BINDING 1
-#define LIGHT_SSBO_SET 2
-#define LIGHT_SSBO_BINDING 2
-#define LIGHT_CLUSTER_SSBO_SET 2
-#define LIGHT_CLUSTER_SSBO_BINDING 0
-#define LIGHT_CLUSTER_SSBO_ACCESS readonly
-#define LIGHT_INDEX_SSBO_SET 2
-#define LIGHT_INDEX_SSBO_BINDING 1
-#define LIGHT_INDEX_SSBO_ACCESS readonly
-#endif
-
-#ifdef LIGHT_PREPARATION_PIPELINE
-#define FRAME_UNIFORM_SET 0
-#define FRAME_UNIFORM_BINDING 0
-#define LIGHT_SSBO_SET 2
-#define LIGHT_SSBO_BINDING 2
-#define LIGHT_SSBO_ACCESS
-#define LIGHT_SSBO_WRITABLE
-#define LIGHT_DATA_SSBO_SET 1
-#define LIGHT_DATA_SSBO_BINDING 0
-#define LIGHT_DATA_SSBO_ACCESS readonly
-#endif
-
-#if defined(LIGHT_TILE_CULLING_PIPELINE) || defined(LIGHT_SLICE_CULLING_PIPELINE)
-#define FRAME_UNIFORM_SET 0
-#define FRAME_UNIFORM_BINDING 0
-#define LIGHT_SSBO_SET 2
-#define LIGHT_SSBO_BINDING 2
-#define LIGHT_TILE_MASK_SSBO_SET 1
-#define LIGHT_TILE_MASK_SSBO_BINDING 1
-#define LIGHT_TILE_MASK_SSBO_ACCESS writeonly
-#define LIGHT_SLICE_MASK_SSBO_SET 1
-#define LIGHT_SLICE_MASK_SSBO_BINDING 2
-#define LIGHT_SLICE_MASK_SSBO_ACCESS writeonly
-#endif
-
-#ifdef LIGHT_CLUSTER_COMPACTION_PIPELINE
-#define FRAME_UNIFORM_SET 0
-#define FRAME_UNIFORM_BINDING 0
-#define LIGHT_TILE_MASK_SSBO_SET 1
-#define LIGHT_TILE_MASK_SSBO_BINDING 1
-#define LIGHT_TILE_MASK_SSBO_ACCESS readonly
-#define LIGHT_SLICE_MASK_SSBO_SET 1
-#define LIGHT_SLICE_MASK_SSBO_BINDING 2
-#define LIGHT_SLICE_MASK_SSBO_ACCESS readonly
-#define LIGHT_CLUSTER_SSBO_SET 2
-#define LIGHT_CLUSTER_SSBO_BINDING 0
-#define LIGHT_CLUSTER_SSBO_ACCESS writeonly
-#define LIGHT_INDEX_SSBO_SET 2
-#define LIGHT_INDEX_SSBO_BINDING 1
-#define LIGHT_INDEX_SSBO_ACCESS writeonly
-#define LIGHT_INDEX_COUNTER_SSBO_SET 1
-#define LIGHT_INDEX_COUNTER_SSBO_BINDING 3
-#define LIGHT_INDEX_COUNTER_SSBO_ACCESS
-#endif
-
-
-#ifndef FRAME_UNIFORM_ACCESS
-#define FRAME_UNIFORM_ACCESS readonly
-#endif
-
-#ifndef MATERIAL_SSBO_ACCESS
-#define MATERIAL_SSBO_ACCESS readonly
-#endif
-
-#if defined(LIGHT_SSBO_WRITABLE) && !defined(LIGHT_SSBO_ACCESS)
-#define LIGHT_SSBO_ACCESS
-#endif
-#ifndef LIGHT_SSBO_ACCESS
-#define LIGHT_SSBO_ACCESS readonly
 #endif
 
 
@@ -119,12 +135,12 @@ vec2 encode_octahedral_normal(vec3 normal);
 vec3 decode_octahedral_normal(vec2 encoded);
 
 
-#ifdef DRAW_MESH_PIPELINE
-layout(location = 0) out vec4 out_color_attachment;
-layout(location = 1) out vec4 out_mraos_attachment;
-layout(location = 2) out uint out_material_attachment;
-layout(location = 3) out vec2 out_view_normal_attachment;
-layout(location = 4) out uint out_interaction_attachment;
+#if defined(draw_mesh_pipeline_layout) && defined(fragment_shader)
+layout(location = pipeline_layout_draw_mesh_color_attachment_idx) out vec4 out_color_attachment;
+layout(location = pipeline_layout_draw_mesh_mraos_attachment_idx) out vec4 out_mraos_attachment;
+layout(location = pipeline_layout_draw_mesh_material_attachment_idx) out uint out_material_attachment;
+layout(location = pipeline_layout_draw_mesh_normal_attachment_idx) out vec2 out_view_normal_attachment;
+layout(location = pipeline_layout_draw_mesh_interaction_attachment_idx) out uint out_interaction_attachment;
 
 void set_color_attachment(vec4 c) { out_color_attachment = c; }
 void set_mraos_attachment(vec4 c) { out_mraos_attachment = c; }
@@ -134,8 +150,23 @@ void set_interaction_attachment(uint c) { out_interaction_attachment = c; }
 #endif
 
 
-#ifdef LIGHT_ACCUMULATOR_PIPELINE
-layout(location = 0) out vec4 out_color_attachment;
+#if defined(draw_ui_pipeline_layout) && defined(fragment_shader)
+layout(location = pipeline_layout_draw_ui_color_attachment_idx) out vec4 out_color_attachment;
+layout(location = pipeline_layout_draw_ui_mraos_attachment_idx) out vec4 out_mraos_attachment;
+layout(location = pipeline_layout_draw_ui_material_attachment_idx) out uint out_material_attachment;
+layout(location = pipeline_layout_draw_ui_normal_attachment_idx) out vec2 out_view_normal_attachment;
+layout(location = pipeline_layout_draw_ui_interaction_attachment_idx) out uint out_interaction_attachment;
+
+void set_color_attachment(vec4 c) { out_color_attachment = c; }
+void set_mraos_attachment(vec4 c) { out_mraos_attachment = c; }
+void set_material_attachment(uint c) { out_material_attachment = c; }
+void set_view_normal_attachment(vec3 c) { out_view_normal_attachment = encode_octahedral_normal(c); }
+void set_interaction_attachment(uint c) { out_interaction_attachment = c; }
+#endif
+
+
+#if defined(light_accumulator_pipeline_layout) && defined(fragment_shader)
+layout(location = pipeline_layout_light_accumulator_color_attachment_idx) out vec4 out_color_attachment;
 
 void set_color_attachment(vec4 c) { out_color_attachment = c; }
 #endif
@@ -192,157 +223,6 @@ bool is_background(float depth)
 {
     return depth == 0.0;
 }
-
-
-
-
-
-
-// ==================================================
-// ui instance data
-// ==================================================
-
-#ifdef ui_data_descriptor
-#define ui_instance_ssbo(_set_, _binding_, _access_) \
-struct ui_instance_t { \
-    vec4 packed0; \
-    uint packed1; \
-}; \
-layout(set = _set_, binding = _binding_) buffer _access_ ui_instance_ssbo_t { \
-    ui_instance_t array[]; \
-} _ui_instance_ssbo;
-
-#define position _ui_instance_ssbo.array[gl_InstanceIndex].packed0.xy
-#define position_x _ui_instance_ssbo.array[gl_InstanceIndex].packed0.x
-#define position_y _ui_instance_ssbo.array[gl_InstanceIndex].packed0.y
-#define size _ui_instance_ssbo.array[gl_InstanceIndex].packed0.zw
-#define size_x _ui_instance_ssbo.array[gl_InstanceIndex].packed0.z
-#define size_y _ui_instance_ssbo.array[gl_InstanceIndex].packed0.w
-#define interaction_id (_ui_instance_ssbo.array[gl_InstanceIndex].packed1 & 0xffff)
-#endif
-
-
-// ==================================================
-// mesh vertex ssbo
-// ==================================================
-
-#ifdef mesh_data_descriptor
-#define mesh_vertex_ssbo_array(_set_, _binding_, _access_) \
-layout(set = _set_, binding = _binding_) buffer _access_ mesh_vertex_ssbo_array_t { \
-    uint array[]; \
-} _mesh_vertex_ssbo_array[];
-
-#define local_position_vec3(ssbo_idx) \
-    vec3(uintBitsToFloat(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 3]), \
-         uintBitsToFloat(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 3 + 1]), \
-         uintBitsToFloat(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 3 + 2]))
-
-#define local_position_vec4(ssbo_idx) \
-    vec4(uintBitsToFloat(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 3]), \
-         uintBitsToFloat(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 3 + 1]), \
-         uintBitsToFloat(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 3 + 2]), \
-         1.0)
-
-// Each attribute vertex has two words: an octahedral SNORM16 normal and SNORM16 UVs.
-#define local_normal_vec3(ssbo_idx) \
-    decode_octahedral_normal(unpackSnorm2x16(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 2]))
-
-#define local_uv_vec2(ssbo_idx) \
-    unpackSnorm2x16(_mesh_vertex_ssbo_array[ssbo_idx].array[gl_VertexIndex * 2 + 1])
-#endif
-
-
-
-
-// ==================================================
-// mesh instance data
-// ==================================================
-
-#if defined(mesh_data_descriptor) || defined(mesh_culling_data_descriptor)
-#define mesh_instance_ssbo(_set_, _binding_, _access_) \
-struct mesh_instance_t { \
-    vec4 packed0; \
-    vec4 packed1; \
-    vec4 packed2; \
-    uint packed3; \
-    uint packed4; \
-    uint packed5; \
-    uint _pad2; \
-}; \
-layout(set = _set_, binding = _binding_) buffer _access_ mesh_instance_ssbo_t { \
-    mesh_instance_t array[]; \
-} _mesh_instance_ssbo;
-
-#define vertex_position_ssbo_idx(instance_idx) (_mesh_instance_ssbo.array[instance_idx].packed3 & 0x0000ffffu)
-#define vertex_attribute_ssbo_idx(instance_idx) ((_mesh_instance_ssbo.array[instance_idx].packed3 & 0xffff0000u) >> 16)
-#define material_idx(instance_idx) (_mesh_instance_ssbo.array[instance_idx].packed4 & 0x0000ffffu)
-#define interaction_id(instance_idx) ((_mesh_instance_ssbo.array[instance_idx].packed4 & 0xffff0000u) >> 16)
-#define outline_pixel_size(instance_idx) (_mesh_instance_ssbo.array[instance_idx].packed5 & 0x000000ffu)
-
-#define world_position(instance_idx, position) \
-    vec3(dot(_mesh_instance_ssbo.array[instance_idx].packed0, position), \
-         dot(_mesh_instance_ssbo.array[instance_idx].packed1, position), \
-         dot(_mesh_instance_ssbo.array[instance_idx].packed2, position))
-
-#define world_normal(instance_idx, normal) \
-    vec3(dot(_mesh_instance_ssbo.array[instance_idx].packed0.xyz, normal), \
-         dot(_mesh_instance_ssbo.array[instance_idx].packed1.xyz, normal), \
-         dot(_mesh_instance_ssbo.array[instance_idx].packed2.xyz, normal))
-
-#endif
-
-
-// ==================================================
-// indirect draw data
-// ==================================================
-
-#if defined(mesh_data_descriptor) || defined(mesh_culling_data_descriptor)
-#define mesh_instance_index_ssbo(_set_, _binding_, _access_) \
-struct mesh_instance_index_t { \
-    uint index; \
-}; \
-layout(set = _set_, binding = _binding_) buffer _access_ mesh_instance_index_ssbo_t { \
-    mesh_instance_index_t array[]; \
-} _mesh_instance_index_ssbo;
-
-#define draw_instance_index(instance_idx) _mesh_instance_index_ssbo.array[instance_idx].index
-#endif
-
-
-#ifdef mesh_culling_data_descriptor
-#define mesh_indirect_draw_cmd_data_ssbo(_set_, _binding_, _access_) \
-struct mesh_indirect_draw_cmd_data_t { \
-    uint initial_instance_count; \
-}; \
-layout(set = _set_, binding = _binding_) buffer _access_ mesh_indirect_draw_cmd_data_ssbo_t { \
-    mesh_indirect_draw_cmd_data_t array[]; \
-} _mesh_indirect_draw_cmd_data_ssbo;
-
-#define draw_initial_instance_count(idx) _mesh_indirect_draw_cmd_data_ssbo.array[idx].initial_instance_count
-#endif
-
-
-#ifdef mesh_culling_data_descriptor
-#define mesh_indirect_draw_cmd_ssbo(_set_, _binding_, _access_) \
-struct mesh_indirect_draw_cmd_t { \
-    uint index_count; \
-    uint instance_count; \
-    uint first_index; \
-    uint vertex_offset; \
-    uint first_instance; \
-}; \
-layout(set = _set_, binding = _binding_) buffer _access_ mesh_indirect_draw_cmd_ssbo_t { \
-    mesh_indirect_draw_cmd_t array[]; \
-} _mesh_indirect_draw_cmd_ssbo;
-
-#define draw_index_count(idx) _mesh_indirect_draw_cmd_ssbo.array[idx].index_count
-#define draw_instance_count(idx) _mesh_indirect_draw_cmd_ssbo.array[idx].instance_count
-#define draw_first_index(idx) _mesh_indirect_draw_cmd_ssbo.array[idx].first_index
-#define draw_vertex_offset(idx) _mesh_indirect_draw_cmd_ssbo.array[idx].vertex_offset
-#define draw_first_instance(idx) _mesh_indirect_draw_cmd_ssbo.array[idx].first_instance
-#endif
-
-
 
 
 #endif

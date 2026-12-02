@@ -1,12 +1,13 @@
 #version 450
-#define LIGHT_ACCUMULATOR_PIPELINE
+#define light_accumulator_pipeline_layout
+#define fragment_shader
 #include "../type/common.glsl"
 #include "../type/frame_uniform.glsl"
 #include "../type/material.glsl"
 #include "../type/light.glsl"
 #include "../type/light_culling.glsl"
 #include "../type/image.glsl"
-#define DEBUG 0
+
 
 vec3 evaluate_clustered_local_lights(surface_t surface, float depth);
 vec3 evaluate_all_local_lights(surface_t surface);
@@ -36,7 +37,7 @@ void main()
     surface.albedo = texel_fetch(color_attachment_image_idx, pixel).rgb;
     vec4 mraos = texel_fetch(mraos_attachment_image_idx, pixel).rgba;
     surface.metallic = mraos.r;
-    surface.roughness = clamp(mraos.g, 0.045, 1.0);
+    surface.roughness = clamp(mraos.g, min_roughness, 1.0);
     surface.ao = mraos.b;
     surface.specular = mraos.a;
     surface.roughness2 = surface.roughness * surface.roughness;
@@ -74,7 +75,7 @@ void main()
 
 void debug_output(surface_t surface, float depth)
 {
-#if DEBUG == 1
+#if light_accumulator_debug == 1
     uint cluster_idx = fragment_light_cluster_index(gl_FragCoord.xy, depth);
     light_cluster_t cluster = light_clusters[cluster_idx];
     if (cluster.offset == invalid_light_offset)
@@ -83,7 +84,7 @@ void debug_output(surface_t surface, float depth)
         return;
     }
 
-    const vec3 colors[8] = vec3[8](
+    const vec3 light_accumulator_debug_colors[] = vec3[](
         vec3(0.0, 0.0, 0.0),
         vec3(0.0, 0.0, 1.0),
         vec3(0.0, 1.0, 1.0),
@@ -93,8 +94,8 @@ void debug_output(surface_t surface, float depth)
         vec3(1.0, 0.0, 0.0),
         vec3(1.0, 1.0, 1.0)
     );
-
-    set_color_attachment(vec4(colors[min(cluster.count, 7u)], 1.0));
+    uint last_color = uint(light_accumulator_debug_colors.length() - 1);
+    set_color_attachment(vec4(light_accumulator_debug_colors[min(cluster.count, last_color)], 1.0));
 
 
     vec3 clustered = evaluate_clustered_local_lights(surface, depth);
@@ -134,9 +135,9 @@ vec3 evaluate_local_light(surface_t surface, uint light_idx)
     light_t light = lights[light_idx];
     switch (light.type)
     {
-        case point_light:
+        case point_light_type:
             return evaluate_point_light(surface, light);
-        case spot_light:
+        case spot_light_type:
             return evaluate_spot_light(surface, light);
     }
     return vec3(0.0);

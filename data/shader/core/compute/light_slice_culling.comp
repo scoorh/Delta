@@ -1,14 +1,15 @@
 #version 450
 #extension GL_KHR_shader_subgroup_basic : require
 #extension GL_KHR_shader_subgroup_ballot : require
-#define LIGHT_SLICE_CULLING_PIPELINE
+#define light_culling_pipeline_layout
+#define light_slice_culling
 #include "../type/common.glsl"
 #include "../type/frame_uniform.glsl"
 #include "../type/light_culling.glsl"
 #include "../type/light.glsl"
 
 
-layout(local_size_x = 128) in;
+layout(local_size_x = light_culling_workgroup_size) in;
 
 
 struct slice_bounds_t
@@ -28,7 +29,7 @@ void main()
     uint group_idx = gl_WorkGroupID.x + gl_WorkGroupID.y * gl_NumWorkGroups.x;
     uint slice_idx = group_idx * gl_NumSubgroups + gl_SubgroupID;
 
-    if (slice_idx >= slice_count)
+    if (slice_idx >= light_culling_slice_count)
         return;
 
     uint local_count = light_local_count();
@@ -69,7 +70,7 @@ void main()
 slice_bounds_t prepare_slice_bounds(uint slice)
 {
     slice_bounds_t bounds;
-    bounds.infinite_far = slice == slice_count - 1u;
+    bounds.infinite_far = slice == light_culling_slice_count - 1u;
     bounds.z_min = light_slice_to_z(slice);
     bounds.z_max = bounds.infinite_far ? 0.0 : light_slice_to_z(slice + 1u);
     bounds.z_min *= 1.0 - 1e-5;
@@ -99,7 +100,7 @@ bool is_light_visible(slice_bounds_t bounds, uint light_idx)
 {
     uint type = light_type(light_idx);
 
-    if (type == directional_light)
+    if (type == directional_light_type)
     {
         return false;
     }

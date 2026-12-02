@@ -1,14 +1,15 @@
 #version 450
 #extension GL_KHR_shader_subgroup_basic : require
 #extension GL_KHR_shader_subgroup_ballot : require
-#define LIGHT_TILE_CULLING_PIPELINE
+#define light_culling_pipeline_layout
+#define light_tile_culling
 #include "../type/common.glsl"
 #include "../type/frame_uniform.glsl"
 #include "../type/light_culling.glsl"
 #include "../type/light.glsl"
 
 
-layout(local_size_x = 128) in;
+layout(local_size_x = light_culling_workgroup_size) in;
 
 
 struct tile_frustum_t
@@ -69,8 +70,8 @@ void main()
 
 tile_frustum_t prepare_tile_frustum(uvec2 tile)
 {
-    vec2 pixel_min = vec2(tile << tile_shift);
-    vec2 pixel_max = vec2(min((tile + 1u) << tile_shift, resolution));
+    vec2 pixel_min = vec2(tile << light_culling_tile_shift);
+    vec2 pixel_max = vec2(min((tile + 1u) << light_culling_tile_shift, resolution));
     vec3 tl = reconstruct_ray_vs(pixel_min);
     vec3 br = reconstruct_ray_vs(pixel_max);
 
@@ -106,7 +107,7 @@ bool is_light_visible(tile_frustum_t frustum, uint light_idx)
 {
     uint type = light_type(light_idx);
 
-    if (type == directional_light)
+    if (type == directional_light_type)
     {
         return false;
     }
