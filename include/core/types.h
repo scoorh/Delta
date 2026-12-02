@@ -77,6 +77,7 @@ static_assert(sizeof(b8) == 1);
 #include <core/settings.h>
 #include <core/window.h>
 #include <core/file.h>
+#include <core/timer.h>
 #include <core/resource/shader.h>
 #include <core/resource/graphics.h>
 #include <core/graphics/vulkan.h>

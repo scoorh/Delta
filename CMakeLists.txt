@@ -38,6 +38,7 @@ add_executable(Delta ${SOURCES}
         src/core/memory/memory.cpp
         src/core/graphics/render_target.cpp
         include/core/window.h
+        include/core/timer.h
         src/core/graphics/frame.cpp
         src/core/memory/resource_pool.cpp
         include/core/resource/graphics.h
@@ -67,6 +68,8 @@ add_executable(Delta ${SOURCES}
         include/core/scene/scene.h
         include/core/input.h
         src/core/input.cpp
+        src/core/timer.cpp
+        src/core/scene/scene.cpp
 )
 
 

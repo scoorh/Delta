@@ -68,12 +68,15 @@ namespace logger
 
         load_vulkan_dll,
 
-        RegisterClassExA,
-        CreateWindowExA,
+        query_performance_frequency,
+        query_performance_counter,
 
         register_mouse,
 
+        RegisterClassExA,
+        CreateWindowExA,
         vkCreateWin32SurfaceKHR,
+
         vkCreateInstance,
         vkCreateDebugUtilsMessengerEXT,
         vkEnumeratePhysicalDevices,
@@ -83,6 +86,7 @@ namespace logger
         vkCreateSwapchainKHR,
         vkGetSwapchainImagesKHR,
         vkCreateImageView_swapchain,
+        vkCreateSemaphore_swapchain,
 
         vkCreateFence_gpu_transfer_work,
         vkCreateSemaphore_gpu_transfer_work,
@@ -113,7 +117,6 @@ namespace logger
         vkEndCommandBuffer_graphics,
         vkQueueSubmit2_graphics,
         vkQueuePresentKHR,
-        vkCreateSemaphore_swapchain
     };
 }
 

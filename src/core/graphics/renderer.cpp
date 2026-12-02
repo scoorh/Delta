@@ -44,7 +44,7 @@ namespace renderer
     }
 
 
-    void draw_frame(const f32 delta_time)
+    void draw_frame(const f32 delta_time, const f32 physics_alpha)
     {
         const u32 frame_idx = current_frame % frames_in_flight;
         const auto frame = &frames[frame_idx];

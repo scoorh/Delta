@@ -19,15 +19,26 @@ int main()
 
 
     window::show();
+    timer::initialize();
 
-    f32 delta_time = 0.0f;
 
     while (true)
     {
         if (window::process_message())
             break;
+
+        const f32 delta_time = timer::tick();
+        const u64 physics_steps = timer::physics_step_count();
+
         input::process_input(delta_time);
-        renderer::draw_frame(delta_time);
+        for (u64 i = 0; i < physics_steps; ++i)
+        {
+            constexpr f32 dt = timer::physics_step_seconds;
+            scene::fixed_update(dt);
+            //physics::step(dt);
+        }
+        scene::update(delta_time);
+        renderer::draw_frame(delta_time, timer::physics_alpha());
     }
 
     return 0;

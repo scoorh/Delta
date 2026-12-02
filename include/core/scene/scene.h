@@ -46,6 +46,9 @@ namespace scene
 // ==================================================
 namespace scene
 {
+    void fixed_update(f32 fixed_delta_time);
+    void update(f32 delta_time);
+
     inline u32 light_count() { return memory::resource_pool::max_used(lights); }
     inline u32 max_light_count() { return memory::resource_pool::size(lights); }
 }

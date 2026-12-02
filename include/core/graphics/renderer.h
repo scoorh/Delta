@@ -153,5 +153,5 @@ namespace renderer
     void lock_queue_mutex();
     void unlock_queue_mutex();
 
-    void draw_frame(f32 delta_time);
+    void draw_frame(f32 delta_time, f32 physics_alpha);
 }
