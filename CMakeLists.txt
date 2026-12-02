@@ -57,6 +57,8 @@ add_executable(Delta ${SOURCES}
         include/core/math.h
         src/core/resource/material.cpp
         src/core/math/matrix4x4.cpp
+        src/core/math/vector2.cpp
+        src/core/math/vector3.cpp
         src/core/math/vector4.cpp
         src/core/math/quaternion.cpp
         src/core/file/resource_package.cpp
@@ -70,6 +72,7 @@ add_executable(Delta ${SOURCES}
         src/core/input.cpp
         src/core/timer.cpp
         src/core/scene/scene.cpp
+        src/core/scene/camera.cpp
 )
 
 

@@ -90,6 +90,29 @@ namespace resource::image
         o.subresourceRange.levelCount = 1;
         o.subresourceRange.layerCount = 1;
     }
+
+
+    u32 send_to_gpu(image_t **image, const u32 image_count, setup_t **setup, const file::base_t *file)
+    {
+        if (image_count == 0)
+            return 0;
+
+
+        gpu_transfer_work_t::cmd_t cmd = {};
+        gpu_transfer_work_t *gpu_transfer_work = nullptr;
+
+        
+        u32 remaining = image_count;
+        while (remaining > 0)
+        {
+            --remaining;
+        }
+
+        end:
+        if (gpu_transfer_work)
+            gpu_transfer_work::unbook(*gpu_transfer_work);
+        return image_count - remaining;
+    }
 }
 
 

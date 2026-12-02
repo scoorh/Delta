@@ -132,31 +132,25 @@ namespace math::matrix4x4
 
     matrix4x4_t look_at(const f32 ex, const f32 ey, const f32 ez, const f32 tx, const f32 ty, const f32 tz, const f32 ux, const f32 uy, const f32 uz)
     {
-        vector4_t tmp = {ex - tx, ey - ty, ez - tz, 0.0f};
-        vector4_t tmp2 = {ux, uy, uz, 0.0f};
-
-        vector4_t f = vector4::normalize(tmp);
-        tmp = vector4::cross(tmp2, f);
-        vector4_t r = vector4::normalize(tmp);
-        vector4_t u = vector4::cross(f, r);
+        const vector4_t eye = {{ex, ey, ez, 0.0f}};
+        const vector4_t up_hint = {{ux, uy, uz, 0.0f}};
+        const vector4_t forward = vector4::normalize({{tx - ex, ty - ey, tz - ez, 0.0f}});
+        const vector4_t right = vector4::normalize(vector4::cross(up_hint, forward));
+        const vector4_t up = vector4::cross(forward, right);
 
         matrix4x4_t m = identity();
-        m.array[0] = r.x;
-        m.array[1] = u.x;
-        m.array[2] = -f.x;
-        m.array[3] = 0.0f;
-        m.array[4] = r.y;
-        m.array[5] = u.y;
-        m.array[6] = -f.y;
-        m.array[7] = 0.0f;
-        m.array[8] = r.z;
-        m.array[9] = u.z;
-        m.array[10] = -f.z;
-        m.array[11] = 0.0f;
-        m.array[12] = -(r.x * ex + r.y * ey + r.z * ez);
-        m.array[13] = -(u.x * ex + u.y * ey + u.z * ez);
-        m.array[14] = f.x * ex + f.y * ey + f.z * ez;
-        m.array[15] = 1.0f;
+        m.array[0] = right.x;
+        m.array[1] = up.x;
+        m.array[2] = forward.x;
+        m.array[4] = right.y;
+        m.array[5] = up.y;
+        m.array[6] = forward.y;
+        m.array[8] = right.z;
+        m.array[9] = up.z;
+        m.array[10] = forward.z;
+        m.array[12] = -vector4::dot(right, eye);
+        m.array[13] = -vector4::dot(up, eye);
+        m.array[14] = -vector4::dot(forward, eye);
         return m;
     }
 
@@ -187,15 +181,12 @@ namespace math::matrix4x4
         m.array[0] = 1.0f - 2.0f * (yy + zz);
         m.array[1] = 2.0f * (xy + wz);
         m.array[2] = 2.0f * (xz - wy);
-        m.array[3] = 0.0f;
         m.array[4] = 2.0f * (xy - wz);
         m.array[5] = 1.0f - 2.0f * (xx + zz);
         m.array[6] = 2.0f * (yz + wx);
-        m.array[7] = 0.0f;
         m.array[8] = 2.0f * (xz + wy);
         m.array[9] = 2.0f * (yz - wx);
         m.array[10] = 1.0f - 2.0f * (xx + yy);
-        m.array[11] = 0.0f;
         m.array[12] = -(m.array[0] * ex + m.array[4] * ey + m.array[8] * ez);
         m.array[13] = -(m.array[1] * ex + m.array[5] * ey + m.array[9] * ez);
         m.array[14] = -(m.array[2] * ex + m.array[6] * ey + m.array[10] * ez);
@@ -209,14 +200,91 @@ namespace math::matrix4x4
         matrix4x4_t m;
 
         for (u32 c = 0; c < 4; ++c)
-        {
-            const __m128 r0 = _mm_mul_ps(_mm_set1_ps(b.columns[c].x), a.columns[0].sse);
-            const __m128 r1 = _mm_mul_ps(_mm_set1_ps(b.columns[c].y), a.columns[1].sse);
-            const __m128 r2 = _mm_mul_ps(_mm_set1_ps(b.columns[c].z), a.columns[2].sse);
-            const __m128 r3 = _mm_mul_ps(_mm_set1_ps(b.columns[c].w), a.columns[3].sse);
-            m.columns[c].sse = _mm_add_ps(_mm_add_ps(r0, r1), _mm_add_ps(r2, r3));
-        }
+            m.columns[c] = a * b.columns[c];
 
         return m;
+    }
+}
+
+
+namespace math
+{
+    matrix4x4_t operator+(const matrix4x4_t &a, const matrix4x4_t &b)
+    {
+        matrix4x4_t m;
+        for (u32 c = 0; c < 4; ++c)
+            m.columns[c].sse = _mm_add_ps(a.columns[c].sse, b.columns[c].sse);
+        return m;
+    }
+
+
+    matrix4x4_t &operator+=(matrix4x4_t &a, const matrix4x4_t &b)
+    {
+        a = a + b;
+        return a;
+    }
+
+
+    matrix4x4_t operator-(const matrix4x4_t &a, const matrix4x4_t &b)
+    {
+        matrix4x4_t m;
+        for (u32 c = 0; c < 4; ++c)
+            m.columns[c].sse = _mm_sub_ps(a.columns[c].sse, b.columns[c].sse);
+        return m;
+    }
+
+
+    matrix4x4_t &operator-=(matrix4x4_t &a, const matrix4x4_t &b)
+    {
+        a = a - b;
+        return a;
+    }
+
+
+    matrix4x4_t operator*(const matrix4x4_t &a, const matrix4x4_t &b)
+    {
+        return matrix4x4::multiply(a, b);
+    }
+
+
+    vector4_t operator*(const matrix4x4_t &a, const vector4_t &b)
+    {
+        const __m128 r0 = _mm_mul_ps(_mm_set1_ps(b.x), a.columns[0].sse);
+        const __m128 r1 = _mm_mul_ps(_mm_set1_ps(b.y), a.columns[1].sse);
+        const __m128 r2 = _mm_mul_ps(_mm_set1_ps(b.z), a.columns[2].sse);
+        const __m128 r3 = _mm_mul_ps(_mm_set1_ps(b.w), a.columns[3].sse);
+        return {
+            .sse = _mm_add_ps(_mm_add_ps(r0, r1), _mm_add_ps(r2, r3))
+        };
+    }
+
+
+    matrix4x4_t operator*(const matrix4x4_t &a, const f32 b)
+    {
+        matrix4x4_t m;
+        const __m128 scale = _mm_set1_ps(b);
+        for (u32 c = 0; c < 4; ++c)
+            m.columns[c].sse = _mm_mul_ps(a.columns[c].sse, scale);
+        return m;
+    }
+
+
+    matrix4x4_t operator*(const f32 a, const matrix4x4_t &b)
+    {
+        return b * a;
+    }
+
+
+    matrix4x4_t &operator*=(matrix4x4_t &a, const matrix4x4_t &b)
+    {
+        a = a * b;
+        return a;
+    }
+
+
+    matrix4x4_t &operator*=(matrix4x4_t &a, const f32 b)
+    {
+        a = a * b;
+        return a;
     }
 }

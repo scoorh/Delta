@@ -45,7 +45,7 @@ namespace resource::mesh
     }
 
 
-    u32 send_to_gpu(mesh_t **mesh, u32 mesh_count, setup_t **setup, const file::base_t *file)
+    u32 send_to_gpu(mesh_t **mesh, const u32 mesh_count, setup_t **setup, const file::base_t *file)
     {
         if (mesh_count == 0)
             return 0;
@@ -60,7 +60,7 @@ namespace resource::mesh
             gpu_transfer_work = gpu_transfer_work::book();
             if (nullptr == gpu_transfer_work)
             {
-                return remaining;
+                goto end;
             }
             if (!gpu_transfer_work::begin(*gpu_transfer_work))
             {
@@ -125,8 +125,9 @@ namespace resource::mesh
             gpu_transfer_work::unbook(*gpu_transfer_work);
         }
     end:
-        gpu_transfer_work::unbook(*gpu_transfer_work);
-        return remaining;
+        if (gpu_transfer_work)
+            gpu_transfer_work::unbook(*gpu_transfer_work);
+        return mesh_count - remaining;
     }
 }
 

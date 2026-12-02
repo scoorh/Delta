@@ -11,17 +11,36 @@ namespace math
 
     constexpr f32 pi = 3.14159265358979323846f;
     constexpr f32 two_pi = pi * 2.0f;
+    constexpr f32 four_pi = pi * 4.0f;
+    constexpr f32 three_half_pi = pi * 1.5f;
     constexpr f32 half_pi = pi / 2.0f;
+    constexpr f32 third_pi = pi / 3.0f;
     constexpr f32 quarter_pi = pi / 4.0f;
+    constexpr f32 sixth_pi = pi / 6.0f;
     constexpr f32 one_over_pi = 1.0f / pi;
     constexpr f32 one_over_two_pi = 1.0f / two_pi;
+    constexpr f32 one_over_four_pi = 1.0f / four_pi;
     constexpr f32 pi_over_180 = pi / 180.0f;
     constexpr f32 _180_over_pi = 180.0f / pi;
 
+    constexpr f32 e = 2.71828182845904523536f;
+    constexpr f32 one_over_e = 0.36787944117144232160f;
+    constexpr f32 ln_two = 0.69314718055994530942f;
+    constexpr f32 ln_ten = 2.30258509299404568402f;
+    constexpr f32 log2_e = 1.44269504088896340736f;
+    constexpr f32 log10_e = 0.43429448190325182765f;
+
     constexpr f32 sqrt_two = 1.414213562373f;
     constexpr f32 sqrt_three = 1.7320508075688772f;
+    constexpr f32 sqrt_five = 2.23606797749978969641f;
+    constexpr f32 sqrt_pi = 1.77245385090551602730f;
     constexpr f32 sqrt_one_over_two = 0.7071067811865476f;
     constexpr f32 sqrt_one_over_three = 0.5773502691896257f;
+    constexpr f32 one_over_sqrt_pi = 0.56418958354775628695f;
+    constexpr f32 one_over_sqrt_two_pi = 0.39894228040143267794f;
+
+    constexpr f32 golden_ratio = 1.61803398874989484820f;
+    constexpr f32 euler_mascheroni = 0.57721566490153286061f;
 }
 
 
@@ -129,7 +148,7 @@ namespace math
 
 
 // ==================================================
-// vector4 functions
+// quaternion functions
 // ==================================================
 namespace math::quaternion
 {
@@ -166,6 +185,88 @@ namespace math::vector4
 
     vector4_t multiply(const vector4_t &a, const vector4_t &b);
     vector4_t multiply(const vector4_t &a, f32 v);
+}
+
+
+// ==================================================
+// math operators
+// ==================================================
+namespace math
+{
+    vector2_t operator+(const vector2_t &a, const vector2_t &b);
+    vector2_t operator+(const vector2_t &a, f32 b);
+    vector2_t operator+(f32 a, const vector2_t &b);
+    vector2_t &operator+=(vector2_t &a, const vector2_t &b);
+    vector2_t &operator+=(vector2_t &a, f32 b);
+
+    vector2_t operator-(const vector2_t &a, const vector2_t &b);
+    vector2_t operator-(const vector2_t &a, f32 b);
+    vector2_t operator-(f32 a, const vector2_t &b);
+    vector2_t &operator-=(vector2_t &a, const vector2_t &b);
+    vector2_t &operator-=(vector2_t &a, f32 b);
+
+    vector2_t operator*(const vector2_t &a, const vector2_t &b);
+    vector2_t operator*(const vector2_t &a, f32 b);
+    vector2_t operator*(f32 a, const vector2_t &b);
+    vector2_t &operator*=(vector2_t &a, const vector2_t &b);
+    vector2_t &operator*=(vector2_t &a, f32 b);
+
+    vector3_t operator+(const vector3_t &a, const vector3_t &b);
+    vector3_t operator+(const vector3_t &a, f32 b);
+    vector3_t operator+(f32 a, const vector3_t &b);
+    vector3_t &operator+=(vector3_t &a, const vector3_t &b);
+    vector3_t &operator+=(vector3_t &a, f32 b);
+
+    vector3_t operator-(const vector3_t &a, const vector3_t &b);
+    vector3_t operator-(const vector3_t &a, f32 b);
+    vector3_t operator-(f32 a, const vector3_t &b);
+    vector3_t &operator-=(vector3_t &a, const vector3_t &b);
+    vector3_t &operator-=(vector3_t &a, f32 b);
+
+    vector3_t operator*(const vector3_t &a, const vector3_t &b);
+    vector3_t operator*(const vector3_t &a, f32 b);
+    vector3_t operator*(f32 a, const vector3_t &b);
+    vector3_t &operator*=(vector3_t &a, const vector3_t &b);
+    vector3_t &operator*=(vector3_t &a, f32 b);
+
+    vector4_t operator+(const vector4_t &a, const vector4_t &b);
+    vector4_t operator+(const vector4_t &a, f32 b);
+    vector4_t operator+(f32 a, const vector4_t &b);
+    vector4_t &operator+=(vector4_t &a, const vector4_t &b);
+    vector4_t &operator+=(vector4_t &a, f32 b);
+
+    vector4_t operator-(const vector4_t &a, const vector4_t &b);
+    vector4_t operator-(const vector4_t &a, f32 b);
+    vector4_t operator-(f32 a, const vector4_t &b);
+    vector4_t &operator-=(vector4_t &a, const vector4_t &b);
+    vector4_t &operator-=(vector4_t &a, f32 b);
+
+    vector4_t operator*(const vector4_t &a, const vector4_t &b);
+    vector4_t operator*(const vector4_t &a, f32 b);
+    vector4_t operator*(f32 a, const vector4_t &b);
+    vector4_t &operator*=(vector4_t &a, const vector4_t &b);
+    vector4_t &operator*=(vector4_t &a, f32 b);
+
+    matrix4x4_t operator+(const matrix4x4_t &a, const matrix4x4_t &b);
+    matrix4x4_t &operator+=(matrix4x4_t &a, const matrix4x4_t &b);
+    matrix4x4_t operator-(const matrix4x4_t &a, const matrix4x4_t &b);
+    matrix4x4_t &operator-=(matrix4x4_t &a, const matrix4x4_t &b);
+    matrix4x4_t operator*(const matrix4x4_t &a, const matrix4x4_t &b);
+    vector4_t operator*(const matrix4x4_t &a, const vector4_t &b);
+    matrix4x4_t operator*(const matrix4x4_t &a, f32 b);
+    matrix4x4_t operator*(f32 a, const matrix4x4_t &b);
+    matrix4x4_t &operator*=(matrix4x4_t &a, const matrix4x4_t &b);
+    matrix4x4_t &operator*=(matrix4x4_t &a, f32 b);
+
+    quaternion_t operator+(const quaternion_t &a, const quaternion_t &b);
+    quaternion_t &operator+=(quaternion_t &a, const quaternion_t &b);
+    quaternion_t operator-(const quaternion_t &a, const quaternion_t &b);
+    quaternion_t &operator-=(quaternion_t &a, const quaternion_t &b);
+    quaternion_t operator*(const quaternion_t &a, const quaternion_t &b);
+    quaternion_t operator*(const quaternion_t &a, f32 b);
+    quaternion_t operator*(f32 a, const quaternion_t &b);
+    quaternion_t &operator*=(quaternion_t &a, const quaternion_t &b);
+    quaternion_t &operator*=(quaternion_t &a, f32 b);
 }
 
 
@@ -215,6 +316,12 @@ namespace math
     {
         assert(v > 0.0f);
         return ::log2f(v);
+    }
+
+
+    inline f32 expm1(const f32 v)
+    {
+        return ::expm1f(v);
     }
 
 
@@ -282,6 +389,12 @@ namespace math
     inline u32 pack_rgba(const u8 r, const u8 g, const u8 b, const u8 a)
     {
         return ((u32) a << 24) | (u32) b << 16 | (u32) g << 8 | (u32) r;
+    }
+
+
+    inline f32 fmod(const f32 a, const f32 b)
+    {
+        return ::fmodf(a, b);
     }
 
 

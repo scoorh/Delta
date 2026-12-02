@@ -402,6 +402,8 @@ namespace resource::image
                            VkImageLayout old_layout, VkImageLayout new_layout,
                            VkPipelineStageFlags2 src_stage, VkAccessFlags2 src_access,
                            VkPipelineStageFlags2 dst_stage, VkAccessFlags2 dst_access);
+
+    u32 send_to_gpu(image_t **image, u32 image_count, setup_t **setup, const file::base_t *file);
 }
 
 

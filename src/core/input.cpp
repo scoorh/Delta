@@ -22,16 +22,22 @@ namespace input
     }
 
 
-    b8 register_trigger(const u16 id, const u8 group_id, const key_t key, const key_state_t state_mask, const PFN_callback_t callback)
+    b8 register_trigger(const u16 id, const u8 group_id, const key_t key, const key_state_t state_mask, void* user_data, const PFN_callback_t callback, const b8 enabled)
     {
         constexpr key_state_t valid_states = key_idle | key_pressed | key_released | key_held | key_changed;
+        assert(state_mask != 0);
         assert(group_id < sizeof(disabled_trigger_groups) * 8);
         assert(key < key_count);
         assert((state_mask & valid_states) == state_mask);
         assert(callback != nullptr);
-        if (group_id >= sizeof(disabled_trigger_groups) * 8 || key >= key_count ||
-            (state_mask & valid_states) != state_mask || !callback)
+        if (group_id >= sizeof(disabled_trigger_groups) * 8 ||
+            key >= key_count ||
+            state_mask == 0 ||
+            (state_mask & valid_states) != state_mask ||
+            !callback)
+        {
             return false;
+        }
         if (memory::resource_pool::find(triggers, id))
             return false;
 
@@ -43,7 +49,8 @@ namespace input
         trigger->key = key;
         trigger->state_mask = state_mask;
         trigger->group_id = group_id;
-        trigger->enabled = true;
+        trigger->enabled = enabled;
+        trigger->user_data = user_data;
         return true;
     }
 
@@ -130,7 +137,7 @@ static void execute_input_triggers(const f32 delta_time)
         if (!(state & trigger->state_mask))
             continue;
 
-        trigger->callback(trigger->key, state, input::key_value[trigger->key], delta_time);
+        trigger->callback(trigger->key, state, input::key_value[trigger->key], delta_time, trigger->user_data);
     }
 }
 
@@ -147,7 +154,7 @@ static void set_analog_input(const input::key_t key, const f32 value)
 
 static void get_key_changes()
 {
-    for (u32 i = 0; i < input::key_count; ++i)
+    for (u32 i = 0; i < input::keyboard_key_count; ++i)
     {
         const b8 down = input::current_key_status[i];
         const auto changes = input::pending_key_changes[i];

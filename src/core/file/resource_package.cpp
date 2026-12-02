@@ -202,7 +202,7 @@ namespace file::resource_package
 
         const auto setup_array = memory::allocate_from_temporary_block_1<resource::mesh::setup_t>(f->header.mesh_count);
         const auto created_meshes = memory::allocate_from_temporary_block_1<resource::mesh_t *>(f->header.mesh_count);
-        resource::mesh::setup_t **created_meshes_setups = memory::allocate_from_temporary_block_1<resource::mesh::setup_t *>(f->header.mesh_count);
+        auto **created_meshes_setups = memory::allocate_from_temporary_block_1<resource::mesh::setup_t *>(f->header.mesh_count);
         u32 created_meshes_count = 0;
 
         base::move_pointer(&f->base, f->header.mesh_setup_offset);
@@ -211,8 +211,11 @@ namespace file::resource_package
         for (u32 i = 0; i < f->header.mesh_count; ++i)
         {
             const auto setup = &setup_array[i];
-            const auto mesh = resource::mesh::create(*setup);
+            auto mesh = resource::mesh::find(setup->id);
+            if (mesh)
+                continue;
 
+            mesh = resource::mesh::create(*setup);
             if (!mesh)
             {
                 result = false;
@@ -224,11 +227,11 @@ namespace file::resource_package
             ++created_meshes_count;
         }
 
-        u32 failure_count = resource::mesh::send_to_gpu(created_meshes, created_meshes_count, created_meshes_setups, &f->base);
-        if (failure_count > 0)
+        u32 failure_at = resource::mesh::send_to_gpu(created_meshes, created_meshes_count, created_meshes_setups, &f->base);
+        if (failure_at < created_meshes_count)
         {
             result = false;
-            for (u32 i = failure_count; i < created_meshes_count; ++i)
+            for (u32 i = failure_at; i < created_meshes_count; ++i)
             {
                 resource::mesh::destroy(*created_meshes[i]);
             }
@@ -249,6 +252,9 @@ namespace file::resource_package
 
 
         const auto setup_array = memory::allocate_from_temporary_block_1<resource::image::setup_t>(f->header.image_count);
+        const auto created_images = memory::allocate_from_temporary_block_1<resource::image_t *>(f->header.image_count);
+        auto **created_images_setups = memory::allocate_from_temporary_block_1<resource::image::setup_t *>(f->header.image_count);
+        u32 created_image_count = 0;
 
         base::move_pointer(&f->base, f->header.image_setup_offset);
         base::read_binary(&f->base, setup_array, sizeof(resource::image::setup_t) * f->header.image_count);
@@ -256,9 +262,30 @@ namespace file::resource_package
         for (u32 i = 0; i < f->header.image_count; ++i)
         {
             const auto setup = &setup_array[i];
+            auto image = resource::image::find(setup->id);
+            if (image)
+                continue;
 
-            if (!resource::image::create(*setup))
+            image = resource::image::create(*setup);
+            if (!image)
+            {
                 result = false;
+                continue;
+            }
+
+            created_images[created_image_count] = image;
+            created_images_setups[created_image_count] = setup;
+            ++created_image_count;
+        }
+
+        u32 failure_at = resource::image::send_to_gpu(created_images, created_image_count, created_images_setups, &f->base);
+        if (failure_at < created_image_count)
+        {
+            result = false;
+            for (u32 i = failure_at; i < created_image_count; ++i)
+            {
+                resource::image::destroy(*created_images[i]);
+            }
         }
 
         memory::reset_temporary_block_1();
@@ -312,8 +339,11 @@ namespace file::resource_package
         for (u32 i = 0; i < f->header.material_count; ++i)
         {
             const auto setup = &setup_array[i];
-            const auto material = resource::material::create(*setup);
+            auto material = resource::material::find(setup->id);
+            if (material)
+                continue;
 
+            material = resource::material::create(*setup);
             if (!material)
             {
                 result = false;

@@ -78,11 +78,11 @@ static_assert(sizeof(b8) == 1);
 #include <core/window.h>
 #include <core/file.h>
 #include <core/timer.h>
+#include <core/input.h>
 #include <core/resource/shader.h>
 #include <core/resource/graphics.h>
 #include <core/graphics/vulkan.h>
 #include <core/graphics/gpu_info.h>
 #include <core/graphics/renderer.h>
 #include <core/scene/scene.h>
-#include <core/input.h>
 #include <core/metadata.h>

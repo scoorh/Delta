@@ -22,15 +22,16 @@ static void create_instance()
     u32 layer_count = 0;
     u32 extension_count = 2;
     const c8 *layers[1];
-    const c8 *extensions[3];
+    const c8 *extensions[4];
 
     extensions[0] = VK_KHR_SURFACE_EXTENSION_NAME;
     extensions[1] = vulkan::surface_extension_name;
 #ifndef NDEBUG
     extensions[2] = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
+    extensions[3] = VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME;
     layers[0] = vulkan::validation_layer_name;
     layer_count = 1;
-    extension_count = 3;
+    extension_count = 4;
 #endif
 
 

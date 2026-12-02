@@ -351,7 +351,7 @@ static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
     light_accumulator_push_constant.resolution[1] = renderer::window_height;
     light_accumulator_push_constant.grid_size[0] = (renderer::window_width - 1u) / resource::shader::light_culling_tile_size + 1u;
     light_accumulator_push_constant.grid_size[1] = (renderer::window_height - 1u) / resource::shader::light_culling_tile_size + 1u;
-    light_accumulator_push_constant.slice_scale = static_cast<f32>(resource::shader::light_culling_slice_count - 1u) / math::log2(scene::camera.far_z / scene::camera.near_z);
+    light_accumulator_push_constant.slice_scale = static_cast<f32>(resource::shader::light_culling_slice_count - 1u) / math::log2(scene::main_camera.far_z / scene::main_camera.near_z);
     light_accumulator_push_constant.slice_inverse_scale = 1.0f / light_accumulator_push_constant.slice_scale;
     light_accumulator_push_constant.exposure = -3.0f;
 
@@ -383,24 +383,24 @@ static void post_process_pass(renderer::frame_t *frame, VkCommandBuffer cmd)
 static void transfer_frame_uniform(renderer::frame_t *frame)
 {
     assert(renderer::window_width > 0 && renderer::window_height > 0);
-    assert(math::is_finite(scene::camera.far_z) && scene::camera.far_z > scene::camera.near_z);
+    assert(math::is_finite(scene::main_camera.far_z) && scene::main_camera.far_z > scene::main_camera.near_z);
     const auto gpu_transfer_work = frame->gpu_transfer_work;
 
     const auto frame_data_uniform = resource::gpu_transfer_work::memory_pointer<resource::shader::frame_uniform_t>(*gpu_transfer_work);
     const auto frame_data_uniform_src_offset = resource::gpu_transfer_work::memory_offset(*gpu_transfer_work);
 
-    frame_data_uniform->camera_position = scene::camera.position;
+    frame_data_uniform->camera_position = scene::main_camera.position;
     frame_data_uniform->viewport_size.width = (f32) renderer::window_width;
     frame_data_uniform->viewport_size.height = (f32) renderer::window_height;
     frame_data_uniform->ndc_scale.width = 2.0f / (f32) renderer::window_width;
     frame_data_uniform->ndc_scale.height = 2.0f / (f32) renderer::window_height;
-    frame_data_uniform->camera_near_z = scene::camera.near_z;
-    frame_data_uniform->camera_far_z = scene::camera.far_z;
+    frame_data_uniform->camera_near_z = scene::main_camera.near_z;
+    frame_data_uniform->camera_far_z = scene::main_camera.far_z;
 
-    frame_data_uniform->projection = math::matrix4x4::perspective((f32) renderer::window_width / (f32) renderer::window_height, scene::camera.fov, scene::camera.near_z);
-    frame_data_uniform->inverse_projection = math::matrix4x4::inverse_perspective((f32) renderer::window_width / (f32) renderer::window_height, scene::camera.fov, scene::camera.near_z);
-    frame_data_uniform->view = math::matrix4x4::look_at(scene::camera.position, scene::camera.rotation);
-    frame_data_uniform->view_projection = math::matrix4x4::multiply(frame_data_uniform->projection, frame_data_uniform->view);
+    frame_data_uniform->projection = math::matrix4x4::perspective((f32) renderer::window_width / (f32) renderer::window_height, scene::main_camera.fov, scene::main_camera.near_z);
+    frame_data_uniform->inverse_projection = math::matrix4x4::inverse_perspective((f32) renderer::window_width / (f32) renderer::window_height, scene::main_camera.fov, scene::main_camera.near_z);
+    frame_data_uniform->view = math::matrix4x4::look_at(scene::main_camera.position, scene::main_camera.rotation);
+    frame_data_uniform->view_projection = frame_data_uniform->projection * frame_data_uniform->view;
 
 
     resource::gpu_transfer_work_t::cmd_t transfer_cmd = {};
@@ -804,7 +804,7 @@ static void prepare_lights(renderer::frame_t *frame, VkCommandBuffer cmd)
     light_culling_push_constant.resolution[1] = renderer::window_height;
     light_culling_push_constant.grid_size[0] = (renderer::window_width - 1u) / resource::shader::light_culling_tile_size + 1u;
     light_culling_push_constant.grid_size[1] = (renderer::window_height - 1u) / resource::shader::light_culling_tile_size + 1u;
-    light_culling_push_constant.slice_scale = static_cast<f32>(resource::shader::light_culling_slice_count - 1u) / math::log2(scene::camera.far_z / scene::camera.near_z);
+    light_culling_push_constant.slice_scale = static_cast<f32>(resource::shader::light_culling_slice_count - 1u) / math::log2(scene::main_camera.far_z / scene::main_camera.near_z);
     light_culling_push_constant.slice_inverse_scale = 1.0f / light_culling_push_constant.slice_scale;
 
     const u32 tile_count = light_culling_push_constant.grid_size[0] * light_culling_push_constant.grid_size[1];

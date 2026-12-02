@@ -10,11 +10,11 @@ namespace input
     // key state
     // ==================================================
     typedef u8 key_state_t;
-    constexpr key_state_t key_idle     = 0;
-    constexpr key_state_t key_released = 1 << 0;
-    constexpr key_state_t key_pressed  = 1 << 1;
-    constexpr key_state_t key_held     = 1 << 2;
-    constexpr key_state_t key_changed  = 1 << 3;
+    constexpr key_state_t key_idle     = 1 << 0;
+    constexpr key_state_t key_released = 1 << 1;
+    constexpr key_state_t key_pressed  = 1 << 2;
+    constexpr key_state_t key_held     = 1 << 3;
+    constexpr key_state_t key_changed  = 1 << 4;
 
 
     // ==================================================
@@ -75,11 +75,12 @@ namespace input
     // ==================================================
     // trigger
     // ==================================================
-    typedef void (*PFN_callback_t)(key_t key, key_state_t state, f32 value, f32 delta_time);
+    typedef void (*PFN_callback_t)(key_t key, key_state_t state, f32 value, f32 delta_time, void* user_data);
 
     struct trigger_t
     {
         PFN_callback_t callback;
+        void* user_data;
         key_t key;
         key_state_t state_mask;
         u8 group_id;
@@ -93,7 +94,7 @@ namespace input
 // ==================================================
 namespace input
 {
-    inline key_state_t current_key_status[key_count] = {};
+    inline b8 current_key_status[key_count] = {};
     inline key_state_t key_change[key_count] = {};
     inline key_state_t pending_key_changes[key_count] = {};
     inline f32 key_value[key_count] = {};
@@ -120,7 +121,7 @@ namespace input
     void set_key_state(key_t key, b8 down);
     void reset_state();
 
-    b8 register_trigger(u16 id, u8 group_id, key_t key, key_state_t state_mask, PFN_callback_t callback);
+    b8 register_trigger(u16 id, u8 group_id, key_t key, key_state_t state_mask, void* user_data, PFN_callback_t callback, b8 enabled);
     void unregister_trigger(u16 id);
     void clear_triggers();
 

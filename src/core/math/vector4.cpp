@@ -88,3 +88,104 @@ namespace math::vector4
         };
     }
 }
+
+
+namespace math
+{
+    vector4_t operator+(const vector4_t &a, const vector4_t &b)
+    {
+        return vector4::add(a, b);
+    }
+
+
+    vector4_t operator+(const vector4_t &a, const f32 b)
+    {
+        return vector4::add(a, b);
+    }
+
+
+    vector4_t operator+(const f32 a, const vector4_t &b)
+    {
+        return vector4::add(b, a);
+    }
+
+
+    vector4_t &operator+=(vector4_t &a, const vector4_t &b)
+    {
+        a = a + b;
+        return a;
+    }
+
+
+    vector4_t &operator+=(vector4_t &a, const f32 b)
+    {
+        a = a + b;
+        return a;
+    }
+
+
+    vector4_t operator-(const vector4_t &a, const vector4_t &b)
+    {
+        return vector4::subtract(a, b);
+    }
+
+
+    vector4_t operator-(const vector4_t &a, const f32 b)
+    {
+        return vector4::subtract(a, b);
+    }
+
+
+    vector4_t operator-(const f32 a, const vector4_t &b)
+    {
+        return {
+            .sse = _mm_sub_ps(_mm_set1_ps(a), b.sse)
+        };
+    }
+
+
+    vector4_t &operator-=(vector4_t &a, const vector4_t &b)
+    {
+        a = a - b;
+        return a;
+    }
+
+
+    vector4_t &operator-=(vector4_t &a, const f32 b)
+    {
+        a = a - b;
+        return a;
+    }
+
+
+    vector4_t operator*(const vector4_t &a, const vector4_t &b)
+    {
+        return vector4::multiply(a, b);
+    }
+
+
+    vector4_t operator*(const vector4_t &a, const f32 b)
+    {
+        return vector4::multiply(a, b);
+    }
+
+
+    vector4_t operator*(const f32 a, const vector4_t &b)
+    {
+        return vector4::multiply(b, a);
+    }
+
+
+    vector4_t &operator*=(vector4_t &a, const vector4_t &b)
+    {
+        a = a * b;
+        return a;
+    }
+
+
+    vector4_t &operator*=(vector4_t &a, const f32 b)
+    {
+        a = a * b;
+        return a;
+    }
+}
